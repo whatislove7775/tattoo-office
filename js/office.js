@@ -176,10 +176,10 @@ window.addEventListener("hashchange", () => {
   }
   previousSiteRoute = next;
 });
-function head(title, back, menuMarker) {
+function head(title, back, headingId = "") {
   const heading = title === "Tattoo Office Private Club" ? '<span class="club-heading-label">Tattoo Office Private Club</span><span class="club-heading-help"></span>' : esc(title);
-  const marker = menuMarker ? '<span class="bullet" aria-hidden="true"></span>' : '<img src="assets/pin-active.svg" alt="">';
-  return `<div class="window-head">${marker}<h1>${heading}</h1>${back ? `<a class="back" href="#/${esc(back)}">← Назад</a>` : ""}</div>`;
+  const marker = $("#view").hasAttribute("data-menu-section") ? '<span class="bullet" aria-hidden="true"></span>' : '<img src="assets/pin-active.svg" alt="">';
+  return `<div class="window-head">${marker}<h1${headingId ? ` id="${esc(headingId)}"` : ""}>${heading}</h1>${back ? `<a class="back" href="#/${esc(back)}">← Назад</a>` : ""}</div>`;
 }
 function icon(name) {
   const paths = {gift:'M20 12v8H4v-8M2 7h20v5H2zM12 7v13M12 7H7.5A2.5 2.5 0 1 1 10 4.5L12 7zm0 0h4.5A2.5 2.5 0 1 0 14 4.5L12 7z',receipt:'M5 3v18l3-2 4 2 4-2 3 2V3l-3 2-4-2-4 2-3-2zM9 9h6M9 13h6'};
@@ -195,8 +195,8 @@ function catalogHelp(item) {
   const text = descriptions[item.name] || (item.kind === "service" ? "Дополнительная услуга к аренде рабочего места. Детали уточните у администратора." : "Дополнительный расходный материал для сеанса. Количество указывается в штуках.");
   return `<span data-help data-help-inline data-help-label="${esc(item.name)}">${esc(text)}</span>`;
 }
-function win(title, body, back = "", { menuMarker = false } = {}) {
-  return `<section class="window">${head(title, back, menuMarker)}${body}</section>`;
+function win(title, body, back = "") {
+  return `<section class="window">${head(title, back)}${body}</section>`;
 }
 function testNote() {
   return "";
@@ -562,7 +562,7 @@ function findPage() {
 
 3. Идите по Кирочной к дому 24. «Пятёрочка» на этой же стороне улицы поможет сориентироваться.
 
-Маршрут показан до дома. Вход и детали встречи уточните у менеджера перед визитом.</span></span><a href="https://yandex.ru/maps/?text=${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer">Открыть в картах</a></figcaption></figure><div class="find-cards"><article class="find-card"><span class="find-card__number">АДРЕС</span><h3>${esc(address)}</h3><p>${hasAddress?"Рядом с метро «Чернышевская».":"Точный адрес и детали входа скоро появятся здесь."}</p></article><article class="find-card"><span class="find-card__number">ВРЕМЯ</span><h3>${esc(hours)}</h3><p>По предварительной записи. Время московское.</p></article><article class="find-card"><span class="find-card__number">СВЯЗЬ</span><h3>${managerLink()}</h3><p>Вопросы о студии и бронировании.</p></article><div class="find-bottom"><a class="chrome" href="#/interior">Посмотреть пространство ↗</a></div></div></div>`, "", { menuMarker: true });
+Маршрут показан до дома. Вход и детали встречи уточните у менеджера перед визитом.</span></span><a href="https://yandex.ru/maps/?text=${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer">Открыть в картах</a></figcaption></figure><div class="find-cards"><article class="find-card"><span class="find-card__number">АДРЕС</span><h3>${esc(address)}</h3><p>${hasAddress?"Рядом с метро «Чернышевская».":"Точный адрес и детали входа скоро появятся здесь."}</p></article><article class="find-card"><span class="find-card__number">ВРЕМЯ</span><h3>${esc(hours)}</h3><p>По предварительной записи. Время московское.</p></article><article class="find-card"><span class="find-card__number">СВЯЗЬ</span><h3>${managerLink()}</h3><p>Вопросы о студии и бронировании.</p></article><div class="find-bottom"><a class="chrome" href="#/interior">Посмотреть пространство ↗</a></div></div></div>`);
 }
 function archivePage() {
   const actual=pub.content.filter(c=>c.data?.published&&!/^master-/.test(c.id)&&!["interior","find","about"].includes(c.id));
@@ -574,7 +574,7 @@ function feedbackPage(path) {
     ? "Расскажите об идее татуировки и оставьте контакт, по которому мы можем ответить."
     : "Привет! Расскажите, что нам улучшить в студии. Сообщение увидит команда Tattoo Office. Можно написать анонимно. Если хотите получить ответ, оставьте контакт.";
   return `<section class="window feedback-chat" aria-labelledby="feedback-chat-title">
-    <div class="window-head"><img src="assets/pin-active.svg" alt=""><h1 id="feedback-chat-title">Feedback</h1></div>
+    ${head("Feedback", "", "feedback-chat-title")}
     <div class="feedback-chat__telegram">${managerLink("Спросить в Telegram")}</div>
     <dl class="feedback-chat__recipient">
       <dt>Кому:</dt>

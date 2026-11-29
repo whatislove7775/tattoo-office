@@ -360,7 +360,8 @@ button[disabled], .btn[disabled], .slot[disabled], input[disabled], select[disab
   background: url("../assets/pin.svg") center/contain no-repeat;
 }
 #menuList > .menu__item > .bullet,
-.office-feature .window-head > .bullet {
+.office-feature .window-head > .bullet,
+#view[data-menu-section] .section-head .crumbs > .bullet {
   background-image: url("../assets/pin-active.png");
 }
 #menuList > .menu__item > .pin {

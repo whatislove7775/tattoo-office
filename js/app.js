@@ -103,6 +103,7 @@
     var hash = location.hash || "#/masters";
     var found = resolve(hash);
     document.body.dataset.page = hash.split("/")[1] || "masters";
+    view.toggleAttribute("data-menu-section", Boolean(found?.route.nav));
     paintLogin();
 
     /* закрытая зона */
