@@ -79,20 +79,23 @@ export async function mountAboutEditor(
     const photoMax = block ? limitFor(block.type) : 0;
     root.innerHTML = `<section class="about-editor">
       <header class="about-editor__head"><h3>Блоки раздела</h3><div class="about-actions">
-        <button type="button" class="chrome" data-about-toggle aria-pressed="${previewOnly}">${previewOnly ? "К редактированию" : "Предпросмотр"}</button>
-        <button type="button" class="chrome pro-primary" data-about-save${root.dataset.dirty && !busy ? "" : " disabled"}>Опубликовать</button>
+        <button type="button" data-about-toggle aria-pressed="${previewOnly}">${previewOnly ? "К редактированию" : "Предпросмотр"}</button>
+        <button type="button" data-about-save${root.dataset.dirty && !busy ? "" : " disabled"}>Опубликовать</button>
       </div></header>
       <p class="about-editor__status${hasError ? " is-error" : ""}" data-about-status role="status">${esc(message)}</p>
       <div class="about-studio${previewOnly ? " is-preview" : ""}">
       <div class="about-studio__tools"${previewOnly ? " hidden" : ""}>
-        <div class="about-actions about-add" aria-label="Добавить блок">
-          ${Object.entries(types)
-            .map(
-              ([key, title]) =>
-                `<button type="button" class="chrome" data-about-add="${key}"${blocks.length < 12 ? "" : " disabled"}>+ ${title}</button>`,
-            )
-            .join("")}
-        </div>
+        <fieldset class="about-add">
+          <legend>Добавить блок</legend>
+          <div class="about-actions">
+            ${Object.entries(types)
+              .map(
+                ([key, title]) =>
+                  `<button type="button" data-about-add="${key}"${blocks.length < 12 ? "" : " disabled"}><svg class="ui-icon" aria-hidden="true"><use href="#ui-plus"/></svg>${title}</button>`,
+              )
+              .join("")}
+          </div>
+        </fieldset>
         ${
           blocks.length
             ? `<ol class="about-order" aria-label="Порядок блоков">${blocks

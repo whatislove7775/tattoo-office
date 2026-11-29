@@ -78,8 +78,7 @@
   box-shadow: inset 0 1px 3px #0003, 0 1px var(--bar-highlight);
 }
 .office-feature .ranking-list > li { border-color: var(--ios-rule); }
-.section-head .tab[aria-selected="true"],
-.office-feature .own-profile__tabs .tab[aria-selected="true"] {
+.section-head .tab[aria-selected="true"] {
   background: var(--control-fill);
   box-shadow: var(--control-shadow);
 }
@@ -240,8 +239,7 @@
   box-shadow: inset 0 0 0 1px var(--panel-edge), var(--control-shadow);
 }
 .master-pass .master-pass__button[data-copy-feedback],
-body[data-site-tour] .views button[aria-pressed="true"],
-.office-feature .own-profile__tabs .tab[aria-selected="true"] {
+body[data-site-tour] .views button[aria-pressed="true"] {
   background: var(--action-fill);
   color: var(--selected-ink);
   box-shadow: inset 0 1px 3px #0004, 0 1px var(--bar-highlight);

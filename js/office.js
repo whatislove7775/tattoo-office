@@ -575,13 +575,10 @@ function feedbackPage(path) {
   return `<section class="window feedback-chat" aria-labelledby="feedback-chat-title">
     <div class="window-head"><img src="assets/pin-active.svg" alt=""><h1 id="feedback-chat-title">Feedback</h1></div>
     <div class="feedback-chat__telegram">${managerLink("Спросить в Telegram")}</div>
-    <div class="feedback-chat__recipient">
-      <span>Кому</span>
-      <div class="feedback-chat__recipient-card">
-        <img src="assets/mark.svg" alt="" width="27" height="27">
-        <div><strong>Tattoo Office</strong><small>tattoo1office@gmail.com</small></div>
-      </div>
-    </div>
+    <dl class="feedback-chat__recipient">
+      <dt>Кому:</dt>
+      <dd><strong>Tattoo Office</strong><span>tattoo1office@gmail.com</span></dd>
+    </dl>
     <div class="feedback-chat__thread" role="log" aria-label="Сообщения" tabindex="0">
       <p class="feedback-chat__bubble">${greeting}</p>
     </div>
@@ -1180,7 +1177,14 @@ function ownProfileHTML(publicProfileId) {
     ? '<div id="profile-about"><p class="small muted" role="status">Загрузка раздела…</p></div>'
     : `<section id="profile-gallery" class="profile-gallery profile-gallery--tab"><h3>${profileTab === "drafts" ? "Эскизы" : "Работы"}</h3><p class="small muted" role="status">Загрузка фотографий…</p></section>`;
   return `<section class="cabinet-public-profile own-profile" aria-label="Ваш публичный профиль">
-    <div class="own-profile__bar"><span class="eyebrow">ВАШ ПРОФИЛЬ · ТАК ЕГО ВИДЯТ ВСЕ</span><div class="own-profile__actions"><a class="chrome" href="${esc(window.Pages.masterProfilePath(pass))}" target="_blank" rel="noopener noreferrer">Посмотреть профиль ↗</a><button type="button" class="chrome pro-primary" data-own-edit="all">Редактировать</button><button id="logout" class="small cabinet-action">Выйти</button></div></div>
+    <div class="own-profile__bar">
+      <span class="eyebrow">ВАШ ПРОФИЛЬ · ТАК ЕГО ВИДЯТ ВСЕ</span>
+      <div class="own-profile__actions">
+        <a class="own-profile__view" href="${esc(window.Pages.masterProfilePath(pass))}" target="_blank" rel="noopener noreferrer">Посмотреть профиль <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a>
+        <button type="button" class="own-profile__edit" data-own-edit="all"><svg class="ui-icon" aria-hidden="true"><use href="#ui-edit"/></svg>Редактировать</button>
+        <button id="logout" class="small cabinet-action">Выйти</button>
+      </div>
+    </div>
     <div class="master own-profile__master"><div class="master-profile">
       <button type="button" class="own-photo" data-own-edit="photo" aria-label="Изменить фото"><img class="master__photo" src="${esc(photo)}" alt="${esc(me.name)}"><span class="own-photo__hint">Изменить фото</span></button>
       <div class="master-profile__copy">
