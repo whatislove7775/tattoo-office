@@ -533,7 +533,7 @@ function interiorPage() {
     "Interior",
     `<div class="showcase-head"><div><h2>Пространство Tattoo Office</h2><p>${esc(description)}</p></div>${officePicker()}</div>
     <div class="interior-showcase"><section class="studio-tour" id="studio-model" aria-label="3D-карта студии в Санкт-Петербурге">
-      <iframe src="/assets/studio-tour/v1/explore.html?v=10" title="Интерактивная карта Tattoo Office в Санкт-Петербурге"></iframe>
+      <iframe src="/assets/studio-tour/v1/explore.html?v=11" title="Интерактивная карта Tattoo Office в Санкт-Петербурге"></iframe>
     </section>
     <aside class="interior-dossier"><h3>Свет, воздух и место для работы.</h3><p>Высокие потолки, паркет и дневной свет. Перед сеансом можно спокойно обсудить эскиз; всё необходимое для работы находится рядом.</p><a class="chrome" href="#/booking">Забронировать место →</a></aside></div>
     <section class="interior-photos" aria-label="Фотографии пространства">
@@ -1058,7 +1058,7 @@ async function rankingPage() {
 }
 // Форма личного дела мастера: во вкладке «Личное дело» и в окне «Редактировать профиль».
 function profileFormHTML() {
-  return `<form id="profile-form"><div class="profile-avatar-picker file-upload-zone"><span class="profile-avatar-preview"><img src="${esc(accountAvatar())}" alt="Ваш аватар"></span><span class="file-upload-copy"><b>Фотография профиля</b><small>Нажмите кнопку или перетащите фото · JPG, PNG, WebP до 5 МБ</small><span id="avatar-upload-status" class="file-upload-status" role="status" aria-live="polite">${me.profile.avatar?'Фото загружено':''}</span></span><button class="chrome" type="button" id="avatar-choose">${me.profile.avatar?'Заменить фото':'Выбрать фото'}</button><input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" hidden><input type="hidden" name="avatar" value="${esc(me.profile.avatar || "")}"></div><div class="form-grid">${field("name", "Имя", me.name, "text", 'required maxlength="100"')}${select("city", "Город", [["Москва", "Москва"], ["СПБ", "СПБ"]], me.profile.city || "Москва")}${field("birthDate", "Дата рождения", me.profile.birthDate||"", "date", 'data-styled="true" autocomplete="bday" max="'+today()+'"')}${field("experience", "Стаж", me.profile.experience||"", "text", 'maxlength="80" placeholder="Например, 5 лет"')}${field("specialty", "Ваш стиль", me.profile.specialty || "")}${field("status", "Статус на сегодня", me.profile.status || "", "text", 'placeholder="Сочная милфа 300 м от вас"')}<div class="wide">${textarea("bio", "О себе", me.profile.bio || "")}</div></div><label class="check ranking-visibility"><input type="checkbox" name="rankingVisible" ${me.profile.rankingVisible !== false ? "checked" : ""}><span>Показывать меня в рейтинге мастеров</span></label><button class="chrome" type="submit">Сохранить личное дело</button></form>`;
+  return `<form id="profile-form"><div class="profile-avatar-picker file-upload-zone"><span class="profile-avatar-preview"><img src="${esc(accountAvatar())}" alt="Ваш аватар"></span><span class="file-upload-copy"><b>Фотография профиля</b><small>Нажмите кнопку или перетащите фото · JPG, PNG, WebP до 5 МБ</small><span id="avatar-upload-status" class="file-upload-status" role="status" aria-live="polite">${me.profile.avatar?'Фото загружено':''}</span></span><button class="chrome" type="button" id="avatar-choose">${me.profile.avatar?'Заменить фото':'Выбрать фото'}</button><input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" hidden><input type="hidden" name="avatar" value="${esc(me.profile.avatar || "")}"></div><div class="form-grid">${field("name", "Имя", me.name, "text", 'required maxlength="100"')}${select("city", "Город", [["Москва", "Москва"], ["СПБ", "СПБ"]], me.profile.city || "Москва")}${field("birthDate", "Дата рождения", me.profile.birthDate||"", "date", 'data-styled="true" autocomplete="bday" max="'+today()+'"')}${field("experience", "Стаж", me.profile.experience||"", "text", 'maxlength="80" placeholder="Например, 5 лет"')}${field("specialty", "Ваш стиль", me.profile.specialty || "")}${field("status", "Статус на сегодня", me.profile.status || "", "text", 'placeholder="Сочная милфа 300 м от вас"')}<div class="wide">${textarea("bio", "Краткое описание профиля", me.profile.bio || "")}</div></div><label class="check ranking-visibility"><input type="checkbox" name="rankingVisible" ${me.profile.rankingVisible !== false ? "checked" : ""}><span>Показывать меня в рейтинге мастеров</span></label><button class="chrome" type="submit">Сохранить личное дело</button></form>`;
 }
 // Возраст по дате рождения — как на публичной странице мастера.
 function ownAge(birthDate) {
@@ -1076,6 +1076,10 @@ function ownProfileHTML(publicProfileId) {
   const age = ownAge(p.birthDate), pick = (v) => (typeof v === "object" ? v?.ru || "" : v || "");
   const booking = pick(dm.bookingLink) || dm.bookingLink || "";
   const pass = { id: publicProfileId, username: me.username || dm.username };
+  const hasFacts = Boolean(p.city || age || p.experience);
+  const missingAction = !hasFacts || !p.bio
+    ? `<button type="button" class="own-empty" data-own-edit="${hasFacts ? "bio" : "facts"}"><span aria-hidden="true">+</span> ${hasFacts ? "Добавить описание" : p.bio ? "Добавить сведения" : "Заполнить профиль"}</button>`
+    : "";
   const pane = profileTab === "about"
     ? '<div id="profile-about"><p class="small muted" role="status">Загрузка раздела…</p></div>'
     : `<section id="profile-gallery" class="profile-gallery profile-gallery--tab"><h3>${profileTab === "drafts" ? "Эскизы" : "Работы"}</h3><p class="small muted" role="status">Загрузка фотографий…</p></section>`;
@@ -1087,8 +1091,8 @@ function ownProfileHTML(publicProfileId) {
         <div class="master-profile__identity"><div class="master__name"><span>${esc(me.name)}${resident ? '<button type="button" class="resident-info-trigger" aria-label="Tattoo Office Club member" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : ""}</span></div>
           ${window.Pages.masterPassHTML(pass, true)}
         </div>
-        <div class="master-profile__facts">${p.city ? `<span class="master__city">${esc(p.city)}</span>` : ""}${age ? `<span class="master__age">${esc(age)}</span>` : ""}${p.experience ? `<span class="master__exp">Стаж ${esc(p.experience)}</span>` : ""}${!p.city && !age && !p.experience ? '<button type="button" class="own-empty" data-own-edit="all">+ Город, возраст и стаж</button>' : ""}</div>
-        <div class="master__bio">${p.bio ? esc(p.bio) : '<button type="button" class="own-empty" data-own-edit="bio">+ Добавьте описание — его увидят на вашей странице</button>'}</div>
+        <div class="master-profile__facts">${p.city ? `<span class="master__city">${esc(p.city)}</span>` : ""}${age ? `<span class="master__age">${esc(age)}</span>` : ""}${p.experience ? `<span class="master__exp">Стаж ${esc(p.experience)}</span>` : ""}${window.Pages.profileDetails(p.status, p.specialty)}</div>
+        <div class="master__bio">${p.bio ? `<p>${esc(p.bio)}</p>` : ""}${missingAction}</div>
         ${resident ? `<p class="master-profile__action">${booking ? `<a class="btn btn--primary" href="${esc(booking)}" target="_blank" rel="noopener noreferrer">Записаться</a>` : '<button class="btn btn--primary" type="button" disabled>Записаться</button><small class="muted">Контакт для записи добавит администратор</small>'}</p>` : ""}
       </div></div>
       <div class="own-profile__works"><div class="own-profile__tabs" role="tablist" aria-label="Разделы профиля">${[["portfolio", "Работы"], ["drafts", "Эскизы"], ["about", "О себе"]].map(([v, l]) => `<button type="button" role="tab" class="tab" data-ptab="${v}" aria-selected="${profileTab === v}"><span class="pin"></span><span class="tab__label">${l}</span></button>`).join("")}</div>
@@ -1508,8 +1512,7 @@ function mountCabinet() {
   }
   const about = $("#profile-about");
   if (about) {
-    const {bio,status,specialty} = me.profile || {};
-    mountAboutEditor(about,{api,intro:{bio,status,specialty}}).catch(() => {
+    mountAboutEditor(about,{api}).catch(() => {
       about.textContent = "Не удалось загрузить «О себе». Откройте вкладку ещё раз.";
     });
   }
@@ -1521,13 +1524,14 @@ function mountCabinet() {
   // «Редактировать», клик по фото и пустые поля открывают личное дело в окне поверх профиля.
   $$("[data-own-edit]").forEach((b) => (b.onclick = () => {
     const tabForm = $(".cabinet-content #profile-form");
+    const target = { photo: "#avatar-choose", bio: '[name="bio"]', facts: '[name="city"] + .office-select, [name="city"]:not(.native-select)' }[b.dataset.ownEdit];
+    if (tabForm && target) { tabForm.querySelector(target)?.focus(); return; }
     if (tabForm) { tabForm.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     modal(`<h2>Редактировать профиль</h2><p class="small muted">Так ваш профиль увидят на главной и на вашей странице.</p>${profileFormHTML()}`);
     $("#dialog").classList.add("own-edit-dialog");
     $("#dialog").addEventListener("close", () => { $("#dialog").classList.remove("own-edit-dialog"); $("#dialog-content").innerHTML = ""; }, { once: true });
     mountProfileForm(() => render());
-    const focus = { photo: "#avatar-choose", bio: '#dialog [name="bio"]' }[b.dataset.ownEdit];
-    if (focus) setTimeout(() => $(focus)?.focus(), 60);
+    if (target) requestAnimationFrame(() => $("#dialog[open]")?.querySelector(target)?.focus());
   }));
   mountProfileForm(() => render());
   onForm("#password-form", async (d) => {

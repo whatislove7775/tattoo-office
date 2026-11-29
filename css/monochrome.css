@@ -2840,7 +2840,15 @@ body.admin-session [data-admin-section="users"] .pro-scroll thead th {position:s
 .own-photo__hint {position:absolute;left:8px;right:8px;bottom:8px;padding:6px 8px;border-radius:10px;background:#000a;color:#fff;font-size:12px;text-align:center;opacity:0;transition:opacity .16s ease;}
 .own-photo:hover .own-photo__hint,.own-photo:focus-visible .own-photo__hint {opacity:1;}
 @media (hover:none) { .own-photo__hint {opacity:1;} }
-.office-feature .own-empty {padding:0;border:0;background:none;box-shadow:none;color:var(--ink-2);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.master-profile__facts .master-detail {grid-column:1/-1;min-width:0;width:100%;overflow-wrap:anywhere;}
+.own-profile .master__bio {display:grid;justify-items:start;gap:8px;max-width:none;}
+.own-profile .master__bio p {margin:0;white-space:pre-line;overflow-wrap:anywhere;}
+.office-feature .own-empty {display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:5px 10px;border:1px solid var(--panel-edge);border-radius:9px;background:var(--control-fill);color:var(--ink);font:inherit;font-size:13px;text-align:start;cursor:pointer;}
+.own-empty span {font-size:16px;line-height:1;}
+.gallery-status:empty,.gallery-grid:empty {display:none;}
+.about-editor__status:empty {display:none;}
+.about-studio:has(.about-studio__preview[hidden]) {grid-template-columns:minmax(0,1fr);}
+.about-studio__preview[hidden] {display:none;}
 .own-profile__tabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 /* Вкладки профиля — как на публичной странице мастера (Portfolio / Drafts / О себе) */
 .office-feature .own-profile__tabs .tab {display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:0;border-radius:22px;background:transparent;box-shadow:none;color:var(--ink-2);font:inherit;font-size:16px;text-shadow:none;cursor:pointer;}
@@ -3009,10 +3017,6 @@ img {-webkit-user-drag:none;}
 /* The About page and the profile editor share the same block layouts. */
 .about-story {display:grid;gap:clamp(14px,2.4vw,30px);min-width:0;}
 .about-story :is(h3,p,figure) {margin:0;}
-.about-intro {display:grid;justify-items:start;gap:9px;padding-block:2px 17px;border-bottom:1px solid var(--panel-edge);}
-.about-intro__status {font-size:13px;color:var(--ink-2);}
-.about-intro__bio {font-size:clamp(15px,1.65vw,20px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;}
-.about-intro__style {font-size:13px;color:var(--ink-2);overflow-wrap:anywhere;}
 .about-block {min-width:0;display:grid;align-items:start;gap:14px;}
 .about-block--soft,.about-block--dark {padding:clamp(14px,2.4vw,26px);border:1px solid var(--panel-edge);border-radius:18px;}
 .about-block--soft {background:var(--panel-2);}

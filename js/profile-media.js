@@ -47,9 +47,9 @@ export async function mountGallery(root, api, notify, onChange = async () => {},
     const section = visible();
     root.innerHTML = `<div class="gallery-heading"><div><h3>${title}</h3><p class="small muted">${section.length} в разделе · всего ${items.length} из 24${isDraft ? '' : ' · первая работа — обложка портфолио'}</p></div></div>
       <div class="gallery-dropzone file-upload-zone"><svg class="upload-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4M4 15v5h16v-5"/></svg><span><b>Добавить ${isDraft ? 'эскизы' : 'работы'}</b><small>JPG, PNG, WebP до 12 МБ · выберите файлы или перетащите сюда</small></span><button class="chrome" id="gallery-choose" type="button">Выбрать фотографии</button><input type="file" id="gallery-files" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
-      <p class="small muted">Меняйте порядок перетаскиванием или стрелками. Подписи и порядок сохраняются кнопкой ниже.</p><p class="gallery-status small ${failed ? 'is-error' : ''}" role="status" aria-live="polite">${esc(feedback)}</p>
+      ${section.length > 1 ? '<p class="small muted">Порядок фотографий можно менять перетаскиванием или стрелками.</p>' : ''}<p class="gallery-status small ${failed ? 'is-error' : ''}" role="status" aria-live="polite">${esc(feedback)}</p>
       <div class="gallery-grid">${section.map((item, i) => `<article class="gallery-item" draggable="true" data-gallery-id="${item.id}"><img src="${esc(item.thumb)}" alt="${esc(item.caption || title + ' ' + (i + 1))}" loading="lazy" decoding="async" width="320" height="320"><label class="field"><span>Подпись</span><input data-caption="${item.id}" value="${esc(item.caption)}" maxlength="150" placeholder="Без подписи"></label><div class="gallery-actions"><button class="chrome" type="button" data-move="${item.id}" data-offset="-1" aria-label="Переместить выше" ${i === 0 ? 'disabled' : ''}>↑</button><button class="chrome" type="button" data-move="${item.id}" data-offset="1" aria-label="Переместить ниже" ${i === section.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="gallery-transfer" data-transfer="${item.id}">В ${otherLabel}</button><button type="button" class="gallery-delete" data-delete="${item.id}">Удалить</button></div></article>`).join('')}</div>
-      ${section.length ? '' : `<div class="empty">${isDraft ? 'Добавьте первый эскиз.' : 'Добавьте первую работу.'}</div>`}<button class="chrome" type="button" id="gallery-save" ${section.length ? '' : 'disabled'}>Сохранить ${isDraft ? 'эскизы' : 'работы'}</button>`;
+      ${section.length ? `<button class="chrome" type="button" id="gallery-save">Сохранить ${isDraft ? 'эскизы' : 'работы'}</button>` : ''}`;
     root.querySelectorAll('[data-caption]').forEach(el => el.oninput = () => { items.find(item => item.id === el.dataset.caption).caption = el.value; });
     root.querySelectorAll('[data-move]').forEach(el => el.onclick = () => move(el.dataset.move, visible().findIndex(item => item.id === el.dataset.move) + Number(el.dataset.offset)));
     root.querySelectorAll('[data-transfer]').forEach(el => el.onclick = () => run(async () => {
@@ -59,7 +59,7 @@ export async function mountGallery(root, api, notify, onChange = async () => {},
     root.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => run(async () => {
       await save(); await api(basePath + '/' + el.dataset.delete, 'DELETE'); notify('Фотография удалена');
     }));
-    root.querySelector('#gallery-save').onclick = () => run(save);
+    root.querySelector('#gallery-save')?.addEventListener('click', () => run(save));
     root.querySelectorAll('[data-gallery-id]').forEach(el => {
       el.ondragstart = event => {
         if (event.target.closest('input,button')) { event.preventDefault(); return; }

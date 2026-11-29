@@ -1,7 +1,8 @@
 /* Materials only. The existing component styles own layout at every breakpoint. */
 :root {
-  --silver: linear-gradient(#fff, #f4f4f4 48%, #dfdfdf 51%, #f4f4f4);
-  --graphite: linear-gradient(#545454, #383838 48%, #232323 51%, #303030);
+  --silver: linear-gradient(#fff, #f5f5f5 29%, #e9e9e9 54%, #d8d8d8 83%, #e5e5e5);
+  --graphite: linear-gradient(#555, #464646 28%, #303030 57%, #232323 85%, #2d2d2d);
+  --selected-ink: #fff;
   --control-fill: var(--silver);
   --action-fill: var(--graphite);
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
@@ -11,10 +12,10 @@
   --bar-edge: #dedede;
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
-  --stripe: #00000006;
   --ink-3: #646464;
 }
 :root[data-theme="dark"] {
+  --selected-ink: #111;
   --control-fill: var(--graphite);
   --action-fill: var(--silver);
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
@@ -24,7 +25,6 @@
   --bar-edge: #262626;
   --field-surface: #202020;
   --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
-  --stripe: #ffffff07;
   --ink-3: #b4b4b4;
 }
 .bar-highlight { stop-color: var(--bar-highlight); }
@@ -41,8 +41,7 @@
   box-shadow: var(--control-shadow);
 }
 .site-bottom .foot {
-  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--stripe) 4px 5px),
-    linear-gradient(var(--panel-2), var(--bar-edge));
+  background: linear-gradient(var(--panel-2), var(--bar-edge));
   box-shadow: inset 0 1px var(--bar-highlight), 0 2px 6px #0002;
 }
 .brand__controls .theme__track {
@@ -99,4 +98,70 @@
 @media (forced-colors: active) {
   #headerShapePath, #menuShapePath { fill: Canvas; }
   .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
+}
+
+/* The portrait and its reflection share one rounded frame as the card moves. */
+#driftBox .polaroid__photo {
+  border-radius: 12%;
+  box-shadow: 0 1px 2px #0005, 0 5px 12px #0003;
+  isolation: isolate;
+}
+#driftBox .polaroid__img { border-radius: inherit; box-shadow: none; }
+#driftBox .polaroid__photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 79% at 45% -30%, #fff9, #fff3 97%, transparent 100%);
+  box-shadow: inset 0 0 0 1px #39393980, inset 0 2px 1px 1px #fffc, inset 0 -2px 2px #0003;
+}
+#driftBox .desktop-shortcut {
+  z-index: 1;
+  inset: auto auto 5% 5%;
+  border-radius: 50%;
+  background: var(--silver);
+  color: #333;
+}
+#driftBox .polaroid__cap {
+  background: linear-gradient(#535353, #303030);
+  border-radius: .8em;
+  color: #fff !important;
+  text-shadow: 0 1px 1px #0006;
+  box-shadow: inset 0 1px #fff5, 0 1px 2px #0004;
+}
+#driftBox .polaroid:is(:focus-visible, :active) .polaroid__cap { background: #171717; }
+.studio-rules .rules-symbol {
+  background: radial-gradient(ellipse at 34% 17%, #fff 0%, #f9f9f9 25%, #e4e4e4 65%, #c7c7c7 100%);
+  color: #454545;
+}
+:root[data-theme="dark"] .studio-rules .rules-symbol {
+  background: radial-gradient(ellipse at 34% 17%, #656565 0%, #515151 25%, #3c3c3c 65%, #282828 100%);
+  color: #fff;
+}
+
+
+/* Icon tools are raised; a retained selection sits in a contrasting well. */
+.master-pass .master-pass__button,
+.office-feature .interior-photos__viewport > .chrome {
+  background: var(--control-fill);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--panel-edge), var(--control-shadow);
+}
+.master-pass .master-pass__button[data-copy-feedback],
+body[data-site-tour] .views button[aria-pressed="true"],
+.office-feature .own-profile__tabs .tab[aria-selected="true"] {
+  background: var(--action-fill);
+  color: var(--selected-ink);
+  box-shadow: inset 0 1px 3px #0004, 0 1px var(--bar-highlight);
+}
+body[data-site-tour] .views {
+  background: var(--panel-2);
+  box-shadow: var(--field-shadow);
+}
+body[data-site-tour] footer nav button:enabled:active,
+.master-pass .master-pass__button:enabled:active,
+.office-feature .interior-photos__viewport > .chrome:enabled:active,
+.office-feature .own-profile__tabs .tab:enabled:active {
+  box-shadow: inset 0 2px 4px #0005;
 }

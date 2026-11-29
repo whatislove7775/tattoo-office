@@ -28,6 +28,11 @@
 
   var passLinkIcon = '<svg class="master-pass-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M9.5 7.2 12 4.7a5.1 5.1 0 0 1 7.3 7.2l-2.5 2.5M14.5 16.8 12 19.3a5.1 5.1 0 0 1-7.3-7.2l2.5-2.5M8.8 15.2l6.4-6.4"/></svg>';
 
+  function profileDetails(status, specialty) {
+    return (status ? '<span class="master-detail">' + esc(status) + '</span>' : '') +
+      (specialty ? '<span class="master-detail">' + esc(t('master.style')) + ' · ' + esc(specialty) + '</span>' : '');
+  }
+
   function masterPassHTML(master, editable) {
     var username = master.username || (/^[\w-]{1,32}$/.test(master.id) ? master.id : '');
     var label = username ? '@' + username : 'Ссылка на профиль';
@@ -204,6 +209,7 @@
                    '<span class="master__city">' + esc(pick(m.city)) + '</span>' +
                    (m.age ? '<span class="master__age">' + esc(ageLabel(m.age)) + '</span>' : '') +
                    (pick(m.exp) ? '<span class="master__exp">' + esc(t('master.exp')) + ' ' + esc(pick(m.exp)) + '</span>' : '') +
+                   profileDetails(pick(m.status), pick(m.specialty)) +
                  '</div>' +
                  '<div class="master__bio">' + esc(pick(m.bio)) + '</div>' +
                  (m.resident ? '<p class="master-profile__action">' + (masterBookingLink(m) ? '<a class="btn btn--primary" href="' + esc(masterBookingLink(m)) + '" target="_blank" rel="noopener noreferrer" data-sfx="open">' + esc(t('master.book')) + '</a>' : '<button class="btn btn--primary" type="button" disabled>' + esc(t('master.book')) + '</button><small class="muted">Контакт для записи скоро появится.</small>') + '</p>' : '') + '</div>' +
@@ -225,23 +231,14 @@
           pane.innerHTML = '<p class="small muted" role="status">Загрузка раздела…</p>';
           aboutModule ||= import('./master-about.js');
           aboutModule.then(async function (about) {
-            const intro = {status:pick(m.status),bio:pick(m.bio),specialty:pick(m.specialty),
-              styleLabel:t('master.style'),empty:t('master.aboutEmpty')};
             if (activeTab !== 'about' || !pane.isConnected) return;
-            pane.innerHTML = about.aboutHTML([],intro);
-            if (m.registered !== true) return;
-            try {
-              aboutBlocks ??= await about.fetchAbout(m.id);
-              if (activeTab === 'about' && pane.isConnected) {
-                pane.innerHTML = about.aboutHTML(aboutBlocks,intro);
-                pane.onclick = about.openAboutPhoto;
-              }
-            } catch (_) {
-              if (activeTab === 'about' && pane.isConnected)
-                pane.insertAdjacentHTML('beforeend','<p class="small muted" role="status">Не удалось загрузить дополнительные блоки.</p>');
+            aboutBlocks ??= m.registered === true ? await about.fetchAbout(m.id) : [];
+            if (activeTab === 'about' && pane.isConnected) {
+              pane.innerHTML = about.aboutHTML(aboutBlocks, {empty:t('master.aboutEmpty')});
+              pane.onclick = about.openAboutPhoto;
             }
           }).catch(function () {
-            if (activeTab === 'about' && pane.isConnected) pane.textContent = pick(m.bio) || t('master.aboutEmpty');
+            if (activeTab === 'about' && pane.isConnected) pane.textContent = t('master.aboutError');
           });
           return;
         }
@@ -781,6 +778,7 @@
   global.Pages = {
     esc: esc,
     masterProfilePath: masterProfilePath,
+    profileDetails: profileDetails,
     masterPassHTML: masterPassHTML,
     mountMasterPass: mountMasterPass,
     img: img,
