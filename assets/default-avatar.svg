@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="back" cx=".42" cy=".32" r=".85">
+      <stop stop-color="#a3a3a3"/><stop offset=".74" stop-color="#777"/><stop offset="1" stop-color="#666"/>
+    </radialGradient>
+    <linearGradient id="pearl" x2=".18" y2="1">
+      <stop stop-color="#fff"/><stop offset=".37" stop-color="#f1f1f1"/><stop offset=".68" stop-color="#cecece"/><stop offset="1" stop-color="#fafafa"/>
+    </linearGradient>
+    <radialGradient id="coat" cx=".46" cy=".88" r=".86">
+      <stop stop-color="#fff"/><stop offset=".55" stop-color="#e6e6e6"/><stop offset=".86" stop-color="#c4c4c4"/><stop offset="1" stop-color="#f2f2f2"/>
+    </radialGradient>
+    <linearGradient id="shine" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/>
+    </linearGradient>
+    <path id="bust" d="M48 59c-11 3-21 12-25 24-2 6-4 14-3 19 1 4 4 6 8 6 2 7 19 11 36 11s34-4 36-11c4 0 7-2 8-6 1-5-1-13-3-19-4-12-14-21-25-24-8-3-24-3-32 0Z"/>
+  </defs>
+  <rect width="128" height="128" fill="url(#back)"/>
+  <g transform="translate(6.4 4) scale(.9)">
+    <use href="#bust" y="2" fill="#4b4b4b" opacity=".45"/>
+    <use href="#bust" fill="url(#coat)" stroke="#737373" stroke-width="1.5"/>
+    <path d="M43 64c-11 5-20 18-21 34 1 4 3 6 6 6 0-15 4-30 15-40Zm42 0c11 5 20 18 21 34-1 4-3 6-6 6 0-15-4-30-15-40Z" fill="url(#shine)"/>
+    <path d="M32 106c8 8 52 12 65-1-4 14-60 14-65 1Z" fill="#fff" opacity=".55"/>
+    <circle cx="64" cy="39" r="25" fill="url(#pearl)" stroke="#777" stroke-width="1.5"/>
+    <ellipse cx="63" cy="28" rx="15.5" ry="8.5" fill="url(#shine)"/>
+    <path d="M44 46c7 13 25 17 39 3-8 17-33 18-39-3Z" fill="#fff" opacity=".7"/>
+  </g>
+</svg>

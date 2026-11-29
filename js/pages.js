@@ -197,7 +197,7 @@
 
              '<div class="master">' +
                '<div class="master-profile">' +
-                 img(m.photo, m.id, name, 'master__photo') + '<div class="master-profile__copy">' +
+                 img(m.photo || global.DATA.defaultAvatar, m.id, name, 'master__photo') + '<div class="master-profile__copy">' +
                  '<div class="master-profile__identity"><div class="master__name"><span>' + esc(name) + (m.resident ? '<button type="button" class="resident-info-trigger" aria-label="Tattoo Office Club member" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : '') + '</span></div>' +
                  masterPassHTML(m) + '</div>' +
                  '<div class="master-profile__facts">' +

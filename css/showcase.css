@@ -12,7 +12,7 @@
 .theme:focus-visible .theme__track,.tab:focus-visible .tab__label,.menu__link:focus-visible,.work:focus-visible .work__img{filter:drop-shadow(0 2px 3px #0005)}
 .office-feature .field input:focus,.office-feature .field textarea:focus,.office-feature .field select:focus,.office-select:focus-visible,.office-feature .admin-tools input:focus{border-radius:25px;outline:none;box-shadow:inset 2px 2px 5px #0002,0 0 0 2px color-mix(in srgb,var(--ink) 25%,transparent)}
 .office-feature .field textarea:focus{border-radius:17px}
-.tab[aria-selected="true"] .pin{background-image:url("../assets/pin-active.png")}
+.tab[aria-selected="true"] .pin{background-image:url("../assets/pin-active.svg")}
 .tab[aria-selected="true"]{outline:none}
 .office-picker button:focus-visible,.polaroid:focus-visible,.mobile-menu-toggle:focus-visible{outline:none;box-shadow:none;filter:brightness(.78)}
 .work,.work *,figure.work{cursor:url("../assets/cursors/link.png") 10 10,pointer}

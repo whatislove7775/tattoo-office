@@ -1,0 +1,102 @@
+/* Materials only. The existing component styles own layout at every breakpoint. */
+:root {
+  --silver: linear-gradient(#fff, #f4f4f4 48%, #dfdfdf 51%, #f4f4f4);
+  --graphite: linear-gradient(#545454, #383838 48%, #232323 51%, #303030);
+  --control-fill: var(--silver);
+  --action-fill: var(--graphite);
+  --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
+  --bar-highlight: #fff;
+  --bar-mid: #f8f8f8;
+  --bar-lower: #ededed;
+  --bar-edge: #dedede;
+  --field-surface: #fff;
+  --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
+  --stripe: #00000006;
+  --ink-3: #646464;
+}
+:root[data-theme="dark"] {
+  --control-fill: var(--graphite);
+  --action-fill: var(--silver);
+  --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
+  --bar-highlight: #454545;
+  --bar-mid: #383838;
+  --bar-lower: #303030;
+  --bar-edge: #262626;
+  --field-surface: #202020;
+  --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
+  --stripe: #ffffff07;
+  --ink-3: #b4b4b4;
+}
+.bar-highlight { stop-color: var(--bar-highlight); }
+.bar-mid { stop-color: var(--bar-mid); }
+.bar-lower { stop-color: var(--bar-lower); }
+.bar-edge { stop-color: var(--bar-edge); }
+.menu-surface { stop-color: var(--panel-2); }
+#headerShapePath { fill: url(#barFinish); }
+#menuShapePath { fill: url(#menuFinish); }
+
+.ranking-launch.chrome, #siteHeader > .ranking-launch.chrome,
+.office-feature .ranking-tools .ranking-mobile-back, #loginPanel {
+  background: var(--control-fill);
+  box-shadow: var(--control-shadow);
+}
+.site-bottom .foot {
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--stripe) 4px 5px),
+    linear-gradient(var(--panel-2), var(--bar-edge));
+  box-shadow: inset 0 1px var(--bar-highlight), 0 2px 6px #0002;
+}
+.brand__controls .theme__track {
+  background: var(--graphite);
+  box-shadow: inset 0 1px 3px #0009, 0 1px #fff5;
+}
+.brand__controls .theme__knob {
+  background: var(--silver);
+  box-shadow: inset 0 1px #fff, 0 1px 3px #0009;
+}
+:root[data-theme="dark"] .brand__controls .theme__track { background: var(--silver); }
+:root[data-theme="dark"] .brand__controls .theme__knob { background: var(--graphite); }
+
+.site-bottom #rentSlider {
+  background: var(--action-fill);
+  box-shadow: inset 0 2px 4px #0006, inset 0 -1px #fff3, 0 3px 9px #0003;
+}
+.site-bottom .rent-slider__thumb {
+  background: var(--silver);
+  box-shadow: inset 0 1px #fff, inset 0 -2px #0003, 1px 2px 4px #0007;
+  color: #444;
+}
+:root[data-theme="dark"] .site-bottom .rent-slider__thumb { background: var(--graphite); color: #fff; }
+.site-bottom #rentSliderThumb .ui-icon { stroke: currentColor; color: inherit; filter: none; }
+:root[data-theme="dark"] :is(.admin-content .chrome.pro-primary, .admin-content form button.chrome[type="submit"],
+  #dialog .office-feature .pro-primary, #dialog .office-feature button[type="submit"],
+  .pro-tag-filter__action, .admin-head-actions .admin-back, .tl-select .chrome.pro-primary,
+  .pro-dayline .pro-listbtn[aria-pressed="true"], .mu-actions .mu-act.is-on) {
+  color: #111 !important;
+  text-shadow: none !important;
+}
+.office-feature .field :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), textarea),
+.office-feature .ranking-tools #ranking-search {
+  background-color: var(--field-surface);
+  box-shadow: var(--field-shadow);
+}
+.office-feature .tabs:not(.section-head .tabs) {
+  box-shadow: inset 0 1px 3px #0003, 0 1px var(--bar-highlight);
+}
+.office-feature .ranking-list > li { border-color: var(--ios-rule); }
+.section-head .tab[aria-selected="true"],
+.office-feature .own-profile__tabs .tab[aria-selected="true"] {
+  background: var(--control-fill);
+  box-shadow: var(--control-shadow);
+}
+:is(.ranking-launch.chrome, .ranking-tools .ranking-mobile-back, .office-feature .chrome, .btn):active {
+  box-shadow: inset 0 2px 5px #0005;
+}
+:root body :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible,
+#dialog :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink) !important;
+  outline-offset: 2px !important;
+}
+@media (forced-colors: active) {
+  #headerShapePath, #menuShapePath { fill: Canvas; }
+  .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
+}

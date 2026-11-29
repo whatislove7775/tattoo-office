@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/ios5.css">
 <link rel="stylesheet" href="css/final-touches.css">
 <link rel="stylesheet" href="css/monochrome.css">
+<link rel="stylesheet" href="css/ios4.css">
 </head>
 <body>
 <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -42,6 +43,15 @@
 <div class="header" id="siteHeader">
   <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="menu loginPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="menuMorphPath" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <svg class="header__shape" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="barFinish" x2="0" y2="1">
+        <stop class="bar-highlight"/><stop offset=".49" class="bar-mid"/>
+        <stop offset=".51" class="bar-lower"/><stop offset="1" class="bar-edge"/>
+      </linearGradient>
+      <linearGradient id="menuFinish" gradientUnits="userSpaceOnUse" x2="0" y2="46">
+        <stop class="bar-highlight"/><stop offset="1" class="menu-surface"/>
+      </linearGradient>
+    </defs>
     <path id="headerShapePath"></path>
   </svg>
 
@@ -88,7 +98,7 @@
 <div class="site-bottom">
   <div class="rent-slider" id="rentSlider">
     <span class="rent-slider__hit-area" aria-hidden="true"></span>
-    <span class="rent-slider__label" aria-hidden="true">slide to rent a workspace</span>
+    <span class="rent-slider__label" aria-hidden="true" data-keep-case>slide for booking</span>
     <button class="rent-slider__thumb" id="rentSliderThumb" type="button" role="slider" aria-label="Потяните вправо, чтобы забронировать место" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Перетащите вправо" tabindex="0"><svg class="ui-icon"><use href="#ui-arrow-right"></use></svg></button>
   </div>
 

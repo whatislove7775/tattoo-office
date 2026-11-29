@@ -253,6 +253,7 @@
   MASTERS.forEach(function(master,index) { master.resident = Boolean(master.photo); });
 
   global.DATA = {
+    defaultAvatar: "assets/default-avatar.svg",
     masters: MASTERS,
     interior: INTERIOR,
     archive: ARCHIVE,

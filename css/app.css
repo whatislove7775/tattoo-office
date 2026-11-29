@@ -352,12 +352,12 @@ button[disabled], .btn[disabled], .slot[disabled], input[disabled], select[disab
 .bullet {
   flex: none;
   width: 21px; height: 21px;
-  background: url("../assets/pin-active.png") center/contain no-repeat;
+  background: url("../assets/pin-active.svg") center/contain no-repeat;
 }
 .pin {
   flex: none;
   width: 21px; height: 21px;
-  background: url("../assets/pin.png") center/contain no-repeat;
+  background: url("../assets/pin.svg") center/contain no-repeat;
 }
 /* в тёмной теме металл слегка подсвечиваем, а не инвертируем */
 :root[data-theme="dark"] .bullet,
