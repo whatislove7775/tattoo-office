@@ -55,13 +55,17 @@
     <defs>
       <clipPath id="headerGlassClip"><use href="#headerShapePath"/></clipPath>
       <linearGradient id="barFinish" x2="0" y2="1">
-        <stop class="header-glass-shine"/><stop offset=".48" class="header-glass-face"/><stop offset="1" class="header-glass-edge"/>
+        <stop class="header-glass-shine"/><stop offset=".44" class="header-glass-face"/><stop offset=".68" class="header-glass-face"/><stop offset="1" class="header-glass-edge"/>
+      </linearGradient>
+      <linearGradient id="headerBevel" x2="0" y2="1">
+        <stop class="header-bevel-light"/><stop offset=".54" stop-color="transparent"/><stop offset="1" class="header-bevel-shade"/>
       </linearGradient>
       <linearGradient id="menuFinish" gradientUnits="userSpaceOnUse" x2="0" y2="46">
         <stop class="bar-highlight"/><stop offset="1" class="menu-surface"/>
       </linearGradient>
     </defs>
-    <path id="headerShapePath"></path>
+    <g class="header__surface"><path id="headerShapePath"></path></g>
+    <use class="header__bevel" href="#headerShapePath"/>
   </svg>
 
   <header class="fringe">

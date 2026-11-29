@@ -8,11 +8,13 @@
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
   --bar-highlight: #fff;
   --bar-edge: #ececec;
-  --glass-shine: rgb(255 255 255 / .94);
+  --glass-shine: rgb(255 255 255 / .98);
   --glass-face: rgb(252 252 252 / .57);
-  --glass-edge: rgb(235 235 235 / .66);
+  --glass-edge: rgb(204 204 204 / .77);
   --glass-stroke: rgb(153 153 153 / .33);
-  --glass-shadow: .23;
+  --glass-bevel-light: rgb(255 255 255 / .9);
+  --glass-bevel-shade: rgb(0 0 0 / .22);
+  --glass-shadow: .28;
   --slider-ink: #c9c9c9;
   --slider-shine: #fff;
   --field-surface: #fff;
@@ -27,10 +29,12 @@
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
   --bar-highlight: #383838;
   --bar-edge: #282828;
-  --glass-shine: rgb(60 60 60 / .94);
+  --glass-shine: rgb(76 76 76 / .94);
   --glass-face: rgb(39 39 39 / .68);
-  --glass-edge: rgb(22 22 22 / .76);
+  --glass-edge: rgb(15 15 15 / .88);
   --glass-stroke: rgb(225 225 225 / .18);
+  --glass-bevel-light: rgb(255 255 255 / .25);
+  --glass-bevel-shade: rgb(0 0 0 / .58);
   --glass-shadow: .5;
   --slider-ink: #202020;
   --slider-shine: #535353;
@@ -43,8 +47,17 @@
 .header-glass-shine { stop-color: var(--glass-shine); }
 .header-glass-face { stop-color: var(--glass-face); }
 .header-glass-edge { stop-color: var(--glass-edge); }
+.header-bevel-light { stop-color: var(--glass-bevel-light); }
+.header-bevel-shade { stop-color: var(--glass-bevel-shade); }
 .menu-surface { stop-color: var(--panel-2); }
-#headerShapePath { fill: url(#barFinish); stroke: var(--glass-stroke); }
+.header__surface { fill: url(#barFinish); stroke: var(--glass-stroke); stroke-width: 1; }
+#headerShapePath { fill: inherit; stroke: inherit; stroke-width: inherit; }
+.header__bevel {
+  fill: none;
+  stroke: url(#headerBevel);
+  stroke-width: 3;
+  clip-path: url(#headerGlassClip);
+}
 #menuShapePath { fill: url(#menuFinish); }
 .header__glass {
   position: absolute;
@@ -125,7 +138,8 @@
 }
 @media (forced-colors: active) {
   :root, :root[data-theme="dark"] { --focus-edge: Highlight; }
-  #headerShapePath, #menuShapePath { fill: Canvas; }
+  .header__surface, #menuShapePath { fill: Canvas; }
+  .header__bevel { display: none; }
   .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
 }
 
@@ -287,15 +301,25 @@ body[data-site-tour] footer nav button:enabled:active,
 /* Toolbar back buttons have one continuous perimeter, including the leading point. */
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back) {
   --back-shape: url("../assets/toolbar-back.svg") center / 100% 100% no-repeat;
+  --back-edge: var(--ink-2);
+  --back-face: var(--action-fill);
+  --back-inset: 1px;
   position: relative;
   inset: auto;
   isolation: isolate;
   border-color: transparent !important;
+  border-radius: 0 !important;
   background: transparent !important;
   color: var(--selected-ink) !important;
   box-shadow: none !important;
   font-weight: 600;
   text-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back):focus-visible {
+  --back-edge: var(--focus-edge);
+  --back-inset: 3px;
+  outline: none !important;
 }
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back)::before,
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back)::after {
@@ -303,20 +327,26 @@ body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--ink-2);
+  background: var(--back-edge);
   mask: var(--back-shape);
   pointer-events: none;
 }
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back)::after {
-  inset: 1px;
-  background: var(--action-fill);
+  inset: var(--back-inset);
+  background: var(--back-face);
   box-shadow: inset 0 1px #fff5;
-  border-radius: 5px;
 }
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back):active::after {box-shadow: inset 0 2px 5px #0005;}
 body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back) > .ui-icon { width: .35em; visibility: hidden; }
 @media (forced-colors: active) {
-  body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back) { border: 1px solid ButtonText !important; color: ButtonText !important; }
+  body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back) {
+    --back-edge: ButtonText;
+    --back-face: ButtonFace;
+    color: ButtonText !important;
+  }
+  body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back):focus-visible { --back-edge: Highlight; }
+  body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back)::before,
+  body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking-mobile-back, .admin-back)::after { forced-color-adjust: none; }
 }
 .ranking-row .ranking-avatar {
   box-sizing: border-box;
