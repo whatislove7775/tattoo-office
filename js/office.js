@@ -568,6 +568,94 @@ function archivePage() {
   const posts=actual.length?actual:demoArchive;
   return win("Event Archive",`<div class="archive-intro"><div><h2>События остаются в деле.</h2><p>Встречи, гостевые смены и дни, которые хочется сохранить.</p></div>${actual.length?"":''}</div><div class="archive-grid">${posts.map((c,i)=>`<article class="archive-card"><div class="archive-card__photo"><img src="assets/interior/${c.data.photo||((i%4)+1)}.jpg" alt="Пространство Tattoo Office" loading="lazy"><span>${esc(c.data.date||"OFFICE NOTE")}</span></div><div class="archive-card__body"><h3>${esc(c.data.title)}</h3><p>${esc(c.data.body)}</p></div></article>`).join("")}</div>`);
 }
+function feedbackPage(path) {
+  const greeting = path[0] === "book"
+    ? "Расскажите об идее татуировки и оставьте контакт, по которому мы можем ответить."
+    : "Привет! Что нам улучшить в студии?";
+  return win("Feedback", `<section class="feedback-chat" aria-labelledby="feedback-chat-title">
+    <header class="feedback-chat__header">
+      <img src="assets/mark.svg" alt="" width="32" height="32">
+      <h2 id="feedback-chat-title">Tattoo Office</h2>
+      ${managerLink("Поддержка")}
+    </header>
+    <div class="feedback-chat__thread" role="log" aria-label="Сообщения" tabindex="0">
+      <p class="feedback-chat__bubble">${greeting}</p>
+    </div>
+    <form id="feedback-form">
+      <details class="feedback-chat__contact">
+        <summary>Добавить контакт для ответа</summary>
+        <input type="text" name="contact" aria-label="Email или Telegram для ответа" placeholder="Email или @username" maxlength="200">
+      </details>
+      <div class="feedback-chat__compose">
+        <textarea name="message" rows="2" aria-label="Сообщение" placeholder="Сообщение…" minlength="5" maxlength="4000" required></textarea>
+        <button type="submit" disabled>Отправить</button>
+      </div>
+      <p class="feedback-chat__error" role="alert" hidden></p>
+    </form>
+  </section>`);
+}
+function mountFeedback(path) {
+  const form = $("#feedback-form");
+  const input = form.elements.message;
+  const button = form.querySelector("button[type=submit]");
+  const thread = $(".feedback-chat__thread");
+  const error = $(".feedback-chat__error", form);
+  let sending = false;
+  const updateButton = () => {
+    button.disabled = sending || !input.value.trim();
+    button.textContent = sending ? "Отправляем…" : "Отправить";
+  };
+
+  if (path[0] === "book") {
+    const artist = window.DATA.masterById(path[1]);
+    const name = artist?.name?.ru || artist?.name || "мастеру";
+    input.value = `Хочу записаться к ${name}.\nМоя идея: `;
+  }
+  updateButton();
+  input.addEventListener("input", () => {
+    input.setCustomValidity("");
+    error.hidden = true;
+    updateButton();
+  });
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (sending) return;
+    const message = input.value.trim();
+    if (message.length < 5) {
+      input.setCustomValidity("Напишите хотя бы пять символов.");
+      input.reportValidity();
+      return;
+    }
+    sending = true;
+    input.readOnly = true;
+    error.hidden = true;
+    form.setAttribute("aria-busy", "true");
+    updateButton();
+    try {
+      await api("/feedback", "POST", { message, contact: form.elements.contact.value.trim() });
+      if (!form.isConnected) return;
+      const sent = document.createElement("div");
+      sent.className = "feedback-chat__sent";
+      const bubble = document.createElement("p");
+      bubble.className = "feedback-chat__bubble";
+      bubble.textContent = message;
+      const status = document.createElement("span");
+      status.textContent = "Отправлено команде студии";
+      sent.append(bubble, status);
+      thread.append(sent);
+      thread.scrollTop = thread.scrollHeight;
+      input.value = "";
+    } catch {
+      error.textContent = "Не удалось отправить сообщение. Попробуйте ещё раз.";
+      error.hidden = false;
+    } finally {
+      sending = false;
+      input.readOnly = false;
+      form.removeAttribute("aria-busy");
+      updateButton();
+    }
+  };
+}
 function safetyPage() {
   const s = pub.settings;
   const icon = (name) => '<svg class="ui-icon" aria-hidden="true"><use href="#ui-' + name + '"></use></svg>';
@@ -2560,22 +2648,8 @@ async function render() {
       }
       case "book":
       case "feedback":
-        html = win(
-          "Feedback",
-          `<form id="feedback-form" class="auth-form"><h2>Как Tattoo Office стать лучше?</h2><p data-help class="small muted">Пожалуйста, оставьте свой искренний честный комментарий, который поможет нам стать лучше. Ваше анонимное сообщение увидит команда студии. Мы изучим вашу идею/предложение/замечание.\n\nЕсли нужен ответ, оставьте способ связи.\n\nС любовью и заботой, ваш T.Office ❤️</p>${textarea("message", "Ваше мнение формирует наш путь. Поделитесь им.")}${field("contact", "Email или Telegram для ответа (необязательно)", "", "text", 'maxlength="200" autocomplete="email"')}<button class="chrome" type="submit">Отправить →</button><p class="manager-contact">Связь и все вопросы — ${managerLink()}.</p></form>`,
-        );
-        mount = () => {
-          if (path[0] === "book") {
-            const master = window.DATA.masterById(path[1]);
-            const name = master?.name?.ru || master?.name || "мастеру";
-            $('#feedback-form [name="message"]').value = `Хочу записаться к ${name}.\nМоя идея: \nСвязаться со мной: `;
-          }
-          onForm("#feedback-form", async (d, f) => {
-            await api("/feedback", "POST", d);
-            f.reset();
-            notify("Сообщение передано команде студии");
-          });
-        };
+        html = feedbackPage(path);
+        mount = () => mountFeedback(path);
         break;
       case "about":
         html = aboutPage();
