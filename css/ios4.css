@@ -9,14 +9,13 @@
   --bar-highlight: #fff;
   --bar-edge: #ececec;
   --glass-shine: rgb(255 255 255 / .98);
-  --glass-face: rgb(252 252 252 / .57);
-  --glass-edge: rgb(204 204 204 / .77);
-  --glass-stroke: rgb(153 153 153 / .33);
-  --glass-bevel-light: rgb(255 255 255 / .9);
-  --glass-bevel-shade: rgb(0 0 0 / .22);
-  --glass-shadow: .28;
-  --slider-ink: #c9c9c9;
-  --slider-shine: #fff;
+  --glass-face: rgb(235 235 235 / .62);
+  --glass-edge: rgb(173 173 173 / .8);
+  --glass-stroke: rgb(125 125 125 / .35);
+  --glass-bevel-light: #fff;
+  --glass-bevel-shade: rgb(50 50 50 / .36);
+  --glass-inner-shadow: .33;
+  --glass-shadow: .32;
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
   --ink-3: #646464;
@@ -29,15 +28,14 @@
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
   --bar-highlight: #383838;
   --bar-edge: #282828;
-  --glass-shine: rgb(76 76 76 / .94);
-  --glass-face: rgb(39 39 39 / .68);
-  --glass-edge: rgb(15 15 15 / .88);
+  --glass-shine: rgb(86 86 86 / .94);
+  --glass-face: rgb(43 43 43 / .7);
+  --glass-edge: rgb(12 12 12 / .88);
   --glass-stroke: rgb(225 225 225 / .18);
-  --glass-bevel-light: rgb(255 255 255 / .25);
-  --glass-bevel-shade: rgb(0 0 0 / .58);
+  --glass-bevel-light: rgb(255 255 255 / .38);
+  --glass-bevel-shade: rgb(0 0 0 / .66);
+  --glass-inner-shadow: .49;
   --glass-shadow: .5;
-  --slider-ink: #202020;
-  --slider-shine: #535353;
   --field-surface: #202020;
   --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
   --ink-3: #b4b4b4;
@@ -55,9 +53,15 @@
 .header__bevel {
   fill: none;
   stroke: url(#headerBevel);
-  stroke-width: 3;
+  stroke-width: 4;
   clip-path: url(#headerGlassClip);
 }
+.header__inner-shadow {
+  fill: #000;
+  stroke: none;
+  filter: url(#headerInnerShadow);
+}
+#headerInnerShadow feFlood { flood-opacity: var(--glass-inner-shadow); }
 #menuShapePath { fill: url(#menuFinish); }
 .header__glass {
   position: absolute;
@@ -94,15 +98,18 @@
 :root[data-theme="dark"] .brand__controls .theme__knob { background: radial-gradient(circle at 36% 27%, #515151, #353535 54%, #242424); }
 
 .site-bottom #rentSlider {
-  background: var(--action-fill);
-  box-shadow: inset 0 2px 4px #0006, inset 0 -1px #fff3, 0 3px 9px #0003;
+  color: #eee;
+  background: linear-gradient(#242424, #141414 39%, #0c0c0c 76%, #151515);
+  border-color: #111;
+  box-shadow: inset 0 2px 5px #000b, inset 0 -1px #fff2, 0 3px 9px #0004;
 }
+#rentSlider::before { background: linear-gradient(#fff1, transparent); }
+:root[data-theme="dark"] .site-bottom #rentSlider { border-color: #545454; }
 .site-bottom .rent-slider__thumb {
   background: var(--silver);
   box-shadow: inset 0 1px #fff, inset 0 -2px #0003, 1px 2px 4px #0007;
   color: #444;
 }
-:root[data-theme="dark"] .site-bottom .rent-slider__thumb { background: var(--graphite); color: #fff; }
 .site-bottom #rentSliderThumb .ui-icon { stroke: currentColor; color: inherit; filter: none; }
 :root[data-theme="dark"] :is(.admin-content .chrome.pro-primary, .admin-content form button.chrome[type="submit"],
   #dialog .office-feature .pro-primary, #dialog .office-feature button[type="submit"],
@@ -139,7 +146,7 @@
 @media (forced-colors: active) {
   :root, :root[data-theme="dark"] { --focus-edge: Highlight; }
   .header__surface, #menuShapePath { fill: Canvas; }
-  .header__bevel { display: none; }
+  .header__bevel, .header__inner-shadow { display: none; }
   .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
 }
 
@@ -390,16 +397,16 @@ body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   @supports (background-clip: text) {
     .rent-slider__text {
-      background: linear-gradient(90deg, var(--slider-ink) 43%, var(--slider-shine) 50%, var(--slider-ink) 57%) 100% 50% / 250% 100% no-repeat;
+      background: linear-gradient(90deg, #999 36%, #d7d7d7 43%, #fff 46% 54%, #d7d7d7 57%, #999 64%) 100% 50% / 300% 100% no-repeat;
       background-clip: text;
       color: transparent;
       text-shadow: none;
-      animation: booking-label-shine 3s ease-in-out infinite;
+      animation: booking-label-shine 2.4s linear -.7s infinite;
     }
     .rent-slider.is-dragging .rent-slider__text { animation-play-state: paused; }
     @keyframes booking-label-shine {
-      0%, 12% { background-position: 100% 50%; }
-      82%, 100% { background-position: 0% 50%; }
+      0%, 6% { background-position: 100% 50%; }
+      86%, 100% { background-position: 0% 50%; }
     }
   }
 }
