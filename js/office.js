@@ -575,6 +575,13 @@ function feedbackPage(path) {
   return `<section class="window feedback-chat" aria-labelledby="feedback-chat-title">
     <div class="window-head"><img src="assets/pin-active.svg" alt=""><h1 id="feedback-chat-title">Feedback</h1></div>
     <div class="feedback-chat__telegram">${managerLink("Спросить в Telegram")}</div>
+    <div class="feedback-chat__recipient">
+      <span>Кому</span>
+      <div class="feedback-chat__recipient-card">
+        <img src="assets/mark.svg" alt="" width="27" height="27">
+        <div><strong>Tattoo Office</strong><small>tattoo1office@gmail.com</small></div>
+      </div>
+    </div>
     <div class="feedback-chat__thread" role="log" aria-label="Сообщения" tabindex="0">
       <p class="feedback-chat__bubble">${greeting}</p>
     </div>
