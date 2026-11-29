@@ -359,6 +359,12 @@ button[disabled], .btn[disabled], .slot[disabled], input[disabled], select[disab
   width: 21px; height: 21px;
   background: url("../assets/pin.svg") center/contain no-repeat;
 }
+#menuList > .menu__item > .bullet {
+  background-image: url("../assets/pin-active.png");
+}
+#menuList > .menu__item > .pin {
+  background-image: url("../assets/pin.png");
+}
 /* в тёмной теме металл слегка подсвечиваем, а не инвертируем */
 :root[data-theme="dark"] .bullet,
 :root[data-theme="dark"] .pin { filter: brightness(1.35) contrast(.9); }
