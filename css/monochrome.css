@@ -966,10 +966,20 @@ a>.ui-icon {flex:none;}
 
 .location-map figcaption .location-map__credit {width:100%;font-size:10px;color:var(--ink-3);text-decoration:none;}
 
-/* Feedback is one window. The timeline and composer share its edges. */
+/* Use the existing panel height, with a scrollable timeline above the composer. */
+#view:has(.feedback-chat),
+#view:has(.feedback-chat) > .view-enter,
+#office-view:has(> .feedback-chat) {
+  display: flex;
+  flex-direction: column;
+}
+#view:has(.feedback-chat) > .view-enter,
+#office-view:has(> .feedback-chat),
+#office-view > .feedback-chat { flex: 1 0 auto; }
 .feedback-chat {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(84px, 1fr) auto;
   align-items: center;
   row-gap: 10px;
 }
@@ -1010,6 +1020,7 @@ a>.ui-icon {flex:none;}
 .feedback-chat__recipient-card small { display: block; overflow-wrap: anywhere; }
 .feedback-chat__thread {
   grid-column: 1 / -1;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1023,8 +1034,20 @@ a>.ui-icon {flex:none;}
   scrollbar-color: var(--panel-edge) transparent;
 }
 .feedback-chat__thread:focus-visible { outline-offset: -1px !important; }
+@media (min-width: 701px) {
+  #view:has(.feedback-chat) > .view-enter,
+  #office-view:has(> .feedback-chat),
+  #office-view > .feedback-chat {
+    flex-basis: 0;
+    min-height: 0;
+  }
+  .feedback-chat__thread { max-height: none; }
+}
 @media (max-width: 700px) {
-  .feedback-chat { grid-template-columns: minmax(0, 1fr); }
+  .feedback-chat {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(84px, 1fr) auto;
+  }
   .feedback-chat__telegram { margin-top: 2px; }
 }
 /* Mask the tail and the rounded body together so the gradient has no join. */
@@ -3210,7 +3233,7 @@ img {-webkit-user-drag:none;}
 .about-studio__preview {padding:clamp(12px,2vw,21px);border:1px solid var(--panel-edge);border-radius:16px;background:var(--panel);}
 .about-studio__preview h4 {font-size:13px;margin:0 0 12px;color:var(--ink-2);font-weight:500;}
 .about-studio:not(.is-preview) .about-studio__preview .about-block__text h3 {font-size:19px;}
-.about-add {padding-bottom:11px;}
+.about-add {padding-block:12px 11px;}
 .about-editor .about-actions button {min-height:36px;padding:6px 10px;font-size:13px;}
 .about-order {display:grid;gap:4px;list-style:none;margin:0 0 12px;padding:0;}
 .about-order li {min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 30px 30px;gap:2px;padding:3px;border:1px solid var(--panel-edge);border-radius:9px;}
