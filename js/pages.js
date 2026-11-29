@@ -137,12 +137,12 @@
         var name = pick(m.name);
         return '<button class="polaroid" data-id="' + esc(m.id) + '" data-sfx="click" ' +
                'aria-label="' + esc(name) + '">' +
-                 '<span class="polaroid__photo">' + img(m.photo, m.id, name, 'polaroid__img', ' draggable="false"') + '<span class="desktop-shortcut" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 18c0-5 4-9 9-11l-3-3h10v10l-4-4c-5 2-8 5-6 10-3 0-6-1-6-2Z"/></svg></span></span>' +
-                 '<div class="polaroid__cap">' + esc(name) + '</div>' +
+                 '<span class="polaroid__photo">' + img(m.photo, m.id, name, 'polaroid__img', ' draggable="false"') + '</span>' +
+                 '<span class="polaroid__cap">' + esc(name) + '</span>' +
                '</button>';
       }).join('');
 
-      return '<div class="drift" id="driftBox">' + cards + '</div><a class="ranking-launch chrome" href="#/ranking" data-sfx="nav"><svg class="ranking-users ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ranking-users-path" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0"/></svg><span>Top artists</span></a>';
+      return '<div class="drift" id="driftBox">' + cards + '</div><a class="ranking-launch chrome" href="#/ranking" data-sfx="nav"><svg class="ranking-users ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ranking-users-path" fill="currentColor" stroke="none" d="M8.5 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM1 21v-2.3c0-4 3.3-6.3 7.5-6.3s7.5 2.3 7.5 6.3V21ZM16.4 4.5a3.5 3.5 0 1 1-1.9 6.45 5.6 5.6 0 0 0 0-5.9 3.5 3.5 0 0 1 1.9-.55ZM15.5 12.4c4.8-.4 7.5 2.3 7.5 5.8v2.1h-5v-1.6c0-2.7-.9-4.8-2.5-6.3Z"/></svg><span>Top artists</span></a>';
     },
 
     mount: function (root) {
