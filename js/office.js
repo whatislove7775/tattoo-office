@@ -571,13 +571,10 @@ function archivePage() {
 function feedbackPage(path) {
   const greeting = path[0] === "book"
     ? "Расскажите об идее татуировки и оставьте контакт, по которому мы можем ответить."
-    : "Привет! Что нам улучшить в студии?";
-  return win("Feedback", `<section class="feedback-chat" aria-labelledby="feedback-chat-title">
-    <header class="feedback-chat__header">
-      <img src="assets/mark.svg" alt="" width="32" height="32">
-      <h2 id="feedback-chat-title">Tattoo Office</h2>
-      ${managerLink("Поддержка")}
-    </header>
+    : "Привет! Расскажите, что нам улучшить в студии. Сообщение увидит команда Tattoo Office. Можно написать анонимно. Если хотите получить ответ, оставьте контакт.";
+  return `<section class="window feedback-chat" aria-labelledby="feedback-chat-title">
+    <div class="window-head"><img src="assets/pin-active.svg" alt=""><h1 id="feedback-chat-title">Feedback</h1></div>
+    <div class="feedback-chat__telegram">${managerLink("Спросить в Telegram")}</div>
     <div class="feedback-chat__thread" role="log" aria-label="Сообщения" tabindex="0">
       <p class="feedback-chat__bubble">${greeting}</p>
     </div>
@@ -592,7 +589,7 @@ function feedbackPage(path) {
       </div>
       <p class="feedback-chat__error" role="alert" hidden></p>
     </form>
-  </section>`);
+  </section>`;
 }
 function mountFeedback(path) {
   const form = $("#feedback-form");
@@ -632,7 +629,11 @@ function mountFeedback(path) {
     form.setAttribute("aria-busy", "true");
     updateButton();
     try {
-      await api("/feedback", "POST", { message, contact: form.elements.contact.value.trim() });
+      await api("/feedback", "POST", {
+        message,
+        contact: form.elements.contact.value.trim(),
+        anonymous: path[0] !== "book",
+      });
       if (!form.isConnected) return;
       const sent = document.createElement("div");
       sent.className = "feedback-chat__sent";

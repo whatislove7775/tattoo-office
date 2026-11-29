@@ -970,9 +970,11 @@ export async function createApp(db) {
       if (message.length < 5 || message.length > 4000)
         fail("Сообщение: от 5 до 4000 символов");
       const contact = String(req.body.contact || "").trim().slice(0, 200), id = uuid();
+      const userId = req.body.anonymous === true ? null : req.user?.id || null;
       await db.transaction(async (q) => {
-        await q.query("INSERT INTO feedback(id,user_id,message,contact) VALUES($1,$2,$3,$4)", [id, req.user?.id || null, message, contact]);
+        await q.query("INSERT INTO feedback(id,user_id,message,contact) VALUES($1,$2,$3,$4)", [id, userId, message, contact]);
         await enqueue(q, "feedback.new", { feedbackId: id });
+        if (process.env.FEEDBACK_EMAIL?.trim()) await enqueue(q, "email.feedback", { feedbackId: id });
       });
       res.status(201).json({ ok: true });
     },

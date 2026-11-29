@@ -273,14 +273,12 @@ body[data-page="admin"] .site-bottom .rent-slider { display:none; }
 /* Let actions finish the panel instead of leaving a blank tail below them. */
 .brand__controls .theme,.theme__track { width:60px; }
 :root[data-theme="dark"] .theme__knob { transform:translateX(32px); }
-body[data-page="feedback"] .office-feature .window { display:flex;flex-direction:column;min-height:calc(100svh - 150px); }
 .office-feature .auth-form { margin-bottom:0; }
 .interior-dossier { display:flex;flex-direction:column; }
 .interior-dossier .chrome { margin-top:auto; }
 @media (max-width:700px) {
   .brand__controls .theme,.theme__track { width:52px; }
   :root[data-theme="dark"] .theme__knob { transform:translateX(26px); }
-  body[data-page="feedback"] .office-feature .window { min-height:calc(100svh - 115px); }
   .office-feature .auth-form { margin-bottom:0; }
 }
 
@@ -968,54 +966,38 @@ a>.ui-icon {flex:none;}
 
 .location-map figcaption .location-map__credit {width:100%;font-size:10px;color:var(--ink-3);text-decoration:none;}
 
-/* Feedback uses the studio's message window and shared graphite and silver finishes. */
+/* Feedback is one window. The timeline and composer share its edges. */
 .feedback-chat {
   display: grid;
-  grid-template-rows: auto minmax(150px, 1fr) auto;
-  width: min(100%, 620px);
-  min-height: clamp(380px, 57vh, 580px);
-  margin: 22px auto clamp(18px, 4vh, 42px);
-  overflow: hidden;
-  border: 1px solid var(--panel-edge);
-  border-radius: 20px;
-  background: var(--panel);
-  box-shadow: 0 4px 16px #0001;
-}
-.feedback-chat__header {
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 12px clamp(12px, 3vw, 20px);
-  border-bottom: 1px solid var(--panel-edge);
-  background: var(--control-fill);
-  box-shadow: inset 0 1px var(--bar-highlight);
 }
-.feedback-chat__header img { flex: none; }
-:root[data-theme="dark"] .feedback-chat__header img { filter: invert(1); }
-.office-feature .feedback-chat__header h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(15px, 2vw, 18px);
-  font-weight: 650;
-}
-.feedback-chat__header a {
-  margin-inline-start: auto;
+.office-feature .feedback-chat > .window-head { margin-bottom: 0; }
+.feedback-chat__telegram { justify-self: end; }
+.feedback-chat__telegram a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 14px;
   text-underline-offset: .2em;
 }
 .feedback-chat__thread {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-  height: clamp(220px, 37vh, 350px);
-  padding: clamp(16px, 3.6vw, 28px) clamp(16px, 4vw, 30px);
+  height: clamp(220px, 40svh, 420px);
+  padding: 18px 8px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--panel);
 }
-.feedback-chat__thread:focus-visible { outline-offset: -3px !important; }
+.feedback-chat__thread:focus-visible { outline-offset: -1px !important; }
+@media (max-width: 700px) {
+  .feedback-chat { grid-template-columns: minmax(0, 1fr); }
+  .feedback-chat__telegram { margin-top: 10px; }
+}
 .feedback-chat__bubble {
   --bubble-top: #fafafa;
   --bubble-end: #e1e1e1;
@@ -1080,13 +1062,12 @@ a>.ui-icon {flex:none;}
   to { opacity: 1; transform: translateY(0); }
 }
 #feedback-form {
+  grid-column: 1 / -1;
   display: grid;
   gap: 10px;
   margin: 0;
-  padding: 11px clamp(10px, 3vw, 18px) 14px;
+  padding: 12px 0 22px;
   border-top: 1px solid var(--panel-edge);
-  background: var(--control-fill);
-  box-shadow: inset 0 1px var(--bar-highlight);
 }
 .feedback-chat__contact { margin: 0; min-width: 0; font-size: 13px; color: var(--ink-2); }
 .feedback-chat__contact summary { width: fit-content; }

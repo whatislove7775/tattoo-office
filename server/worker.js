@@ -3,9 +3,11 @@ import { randomUUID as uuid } from "node:crypto";
 import { expireReservations } from "./reservations.js";
 import { refreshCalendarBusy } from "./calendar-sync.js";
 import { createInvoice } from "./invoicing.js";
+import { validEmail } from "./domain.js";
 import {
   syncCalendar,
   sendTelegram,
+  emailConfigured,
   sendEmail,
   receiptPayload,
   sendReceipt,
@@ -98,11 +100,13 @@ export async function workerTick(db) {
       "UPDATE outbox SET status='review',last_error='Проверьте чек у провайдера перед повтором' WHERE status='working' AND next_at<now() AND kind IN ('receipt.create','receipt.send')",
     );
   });
+  const feedbackEmailReady = Boolean(process.env.FEEDBACK_EMAIL?.trim()) && emailConfigured();
   for (let i = 0; i < 20; i++) {
     const job = await db.transaction(async (q) => {
       const j = await one(
         q,
-        "SELECT * FROM outbox WHERE status='pending' AND next_at<=now() ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+        "SELECT * FROM outbox WHERE status='pending' AND next_at<=now() AND (kind<>'email.feedback' OR $1) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+        [feedbackEmailReady],
       );
       if (j)
         await q.query(
@@ -218,6 +222,12 @@ export async function workerTick(db) {
       } else if (job.kind === "email.auth") {
         await sendEmail(job.payload.to,job.payload.subject,job.payload.text,job.id);
         await db.query("UPDATE outbox SET payload='{}',status='done',last_error=NULL WHERE id=$1",[job.id]);
+      } else if (job.kind === "email.feedback") {
+        const feedback = await one(db, "SELECT message, contact FROM feedback WHERE id=$1", [job.payload.feedbackId]);
+        if (feedback) {
+          const replyContact = feedback.contact ? `\n\nКонтакт для ответа: ${feedback.contact}` : "";
+          await sendEmail(validEmail(process.env.FEEDBACK_EMAIL), "Новое обращение в Tattoo Office", feedback.message + replyContact, job.id);
+        }
       } else if (job.kind === "email.send") {
         if (settings.mode !== "test")
           await sendEmail(
@@ -285,7 +295,7 @@ export async function workerTick(db) {
         "UPDATE outbox SET status=$1,last_error=NULL WHERE id=$2",
         [job.kind.startsWith("calendar.")
           ? process.env.GOOGLE_CALENDAR_SYNC_ENABLED === "true" ? "done" : "simulated"
-          : job.kind === "email.auth" || settings.mode !== "test" ? "done" : "simulated", job.id],
+          : ["email.auth", "email.feedback"].includes(job.kind) || settings.mode !== "test" ? "done" : "simulated", job.id],
       );
     } catch (e) {
       const receipt = job.kind.startsWith("receipt.");
