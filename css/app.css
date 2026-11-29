@@ -359,7 +359,8 @@ button[disabled], .btn[disabled], .slot[disabled], input[disabled], select[disab
   width: 21px; height: 21px;
   background: url("../assets/pin.svg") center/contain no-repeat;
 }
-#menuList > .menu__item > .bullet {
+#menuList > .menu__item > .bullet,
+.office-feature .window-head > .bullet {
   background-image: url("../assets/pin-active.png");
 }
 #menuList > .menu__item > .pin {
