@@ -114,27 +114,7 @@
 .polaroid-slot {
   position: relative;
   width: min(100%, 154px);
-  animation: portrait-float 10s linear -1s infinite;
-}
-.polaroid-cell:nth-child(even) .polaroid-slot {
-  animation-duration: 12s;
-  animation-delay: -6s;
-}
-.polaroid-cell:nth-child(3n) .polaroid-slot {
-  animation-duration: 11s;
-  animation-delay: -9s;
-  animation-direction: reverse;
-}
-.polaroid-cell:nth-child(5n) .polaroid-slot { animation-delay: -3s; }
-@keyframes portrait-float {
-  0%, 100% { transform: translate3d(0, var(--flight-y), 0); }
-  12.5% { transform: translate3d(calc(.707 * var(--flight-x)), calc(.707 * var(--flight-y)), 0); }
-  25% { transform: translate3d(var(--flight-x), 0, 0); }
-  37.5% { transform: translate3d(calc(.707 * var(--flight-x)), calc(-.707 * var(--flight-y)), 0); }
-  50% { transform: translate3d(0, calc(-1 * var(--flight-y)), 0); }
-  62.5% { transform: translate3d(calc(-.707 * var(--flight-x)), calc(-.707 * var(--flight-y)), 0); }
-  75% { transform: translate3d(calc(-1 * var(--flight-x)), 0, 0); }
-  87.5% { transform: translate3d(calc(-.707 * var(--flight-x)), calc(.707 * var(--flight-y)), 0); }
+  will-change: transform;
 }
 #driftBox .polaroid {
   position: relative;
@@ -148,9 +128,7 @@
   background: transparent;
   filter: none;
   will-change: auto;
-  transition: transform .24s cubic-bezier(.2, .75, .25, 1);
 }
-#driftBox .polaroid.is-dragging { transition: none; }
 #driftBox .polaroid__photo {
   position: relative;
   display: block;
@@ -211,11 +189,9 @@
   transition: opacity .18s ease-out, transform .18s ease-out;
 }
 .polaroid__open .ui-icon { width: 16px; height: 16px; }
-.polaroid-slot:has(.polaroid:is(.is-held, :focus-visible)) { animation-play-state: paused; }
 .polaroid-cell:has(.polaroid:is(.is-held, :focus-visible)) { z-index: 2; }
 #driftBox .polaroid:focus-visible .polaroid__open { opacity: 1; transform: none; }
 @media (hover: hover) {
-  .polaroid-slot:hover { animation-play-state: paused; }
   .polaroid-cell:has(.polaroid-slot:hover) { z-index: 2; }
   #driftBox .polaroid:hover:not(.is-held) .polaroid__img { transform: scale(1.065); }
   #driftBox .polaroid:hover:not(.is-held) .polaroid__open { opacity: 1; transform: none; }
@@ -234,8 +210,7 @@
   .polaroid-slot { width: min(100%, 138px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .polaroid-slot { animation: none; }
-  #driftBox .polaroid,
+  .polaroid-slot { will-change: auto; }
   #driftBox .polaroid__img,
   .polaroid__open { transition: none; }
   #driftBox .polaroid:hover:not(.is-held) .polaroid__img { transform: none; }
