@@ -1,15 +1,13 @@
 /* Materials only. The existing component styles own layout at every breakpoint. */
 :root {
-  --silver: linear-gradient(#fff, #f5f5f5 29%, #e9e9e9 54%, #d8d8d8 83%, #e5e5e5);
-  --graphite: linear-gradient(#555, #464646 28%, #303030 57%, #232323 85%, #2d2d2d);
+  --silver: linear-gradient(#fff, #f0f0f0 52%, #dbdbdb);
+  --graphite: linear-gradient(#515151, #393939 50%, #252525);
   --selected-ink: #fff;
   --control-fill: var(--silver);
   --action-fill: var(--graphite);
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
   --bar-highlight: #fff;
-  --bar-mid: #f8f8f8;
-  --bar-lower: #ededed;
-  --bar-edge: #dedede;
+  --bar-edge: #ececec;
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
   --ink-3: #646464;
@@ -19,17 +17,13 @@
   --control-fill: var(--graphite);
   --action-fill: var(--silver);
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
-  --bar-highlight: #454545;
-  --bar-mid: #383838;
-  --bar-lower: #303030;
-  --bar-edge: #262626;
+  --bar-highlight: #383838;
+  --bar-edge: #282828;
   --field-surface: #202020;
   --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
   --ink-3: #b4b4b4;
 }
 .bar-highlight { stop-color: var(--bar-highlight); }
-.bar-mid { stop-color: var(--bar-mid); }
-.bar-lower { stop-color: var(--bar-lower); }
 .bar-edge { stop-color: var(--bar-edge); }
 .menu-surface { stop-color: var(--panel-2); }
 #headerShapePath { fill: url(#barFinish); }
@@ -49,11 +43,11 @@
   box-shadow: inset 0 1px 3px #0009, 0 1px #fff5;
 }
 .brand__controls .theme__knob {
-  background: var(--silver);
+  background: radial-gradient(circle at 36% 27%, #fff, #f1f1f1 54%, #ccc);
   box-shadow: inset 0 1px #fff, 0 1px 3px #0009;
 }
 :root[data-theme="dark"] .brand__controls .theme__track { background: var(--silver); }
-:root[data-theme="dark"] .brand__controls .theme__knob { background: var(--graphite); }
+:root[data-theme="dark"] .brand__controls .theme__knob { background: radial-gradient(circle at 36% 27%, #515151, #353535 54%, #242424); }
 
 .site-bottom #rentSlider {
   background: var(--action-fill);
@@ -113,7 +107,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(ellipse 120% 79% at 45% -30%, #fff9, #fff3 97%, transparent 100%);
+  background: radial-gradient(ellipse 105% 80% at 40% -26%, #ffffff66, #ffffff24 48%, transparent 100%);
   box-shadow: inset 0 0 0 1px #39393980, inset 0 2px 1px 1px #fffc, inset 0 -2px 2px #0003;
 }
 #driftBox .desktop-shortcut {
