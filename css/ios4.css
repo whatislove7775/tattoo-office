@@ -346,16 +346,3 @@ body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking
     line-height: 1.12;
   }
 }
-@media (min-width: 701px) {
-  body:is([data-page="feedback"], [data-page="book"]) #stage {
-    bottom: auto;
-    max-width: 760px;
-    max-height: calc(100dvh - var(--desktop-stage-top, 100px) - 24px);
-  }
-  body:is([data-page="feedback"], [data-page="book"]) #stage > .stage__inner {
-    position: relative;
-    inset: auto;
-    height: auto;
-    max-height: inherit;
-  }
-}
