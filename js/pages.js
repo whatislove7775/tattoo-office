@@ -135,14 +135,14 @@
     html: function () {
       var cards = global.DATA.masters.filter(function (m) { return (typeof m.onMain === 'boolean' ? m.onMain : m.featured !== false && m.resident === true) && Boolean(m.photo); }).map(function (m) {
         var name = pick(m.name);
-        return '<div class="polaroid-slot"><button type="button" class="polaroid" data-id="' + esc(m.id) + '" data-sfx="click" ' +
+        return '<div class="polaroid-cell"><div class="polaroid-slot"><button type="button" class="polaroid" data-id="' + esc(m.id) + '" data-sfx="click" ' +
                'aria-label="' + esc(name) + '">' +
                  '<span class="polaroid__photo">' +
                    '<span class="polaroid__image-window">' + img(m.photo, m.id, name, 'polaroid__img', ' draggable="false"') + '</span>' +
                    '<span class="polaroid__open" aria-hidden="true"><svg class="ui-icon"><use href="#ui-chevron-right"></use></svg></span>' +
                  '</span>' +
                  '<span class="polaroid__cap">' + esc(name) + '</span>' +
-               '</button></div>';
+               '</button></div></div>';
       }).join('');
 
       return '<div class="drift" id="driftBox">' + cards + '</div><a class="ranking-launch chrome" href="#/ranking" data-sfx="nav"><svg class="ranking-users ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ranking-users-path" fill="currentColor" stroke="none" d="M8.5 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM1 21v-2.3c0-4 3.3-6.3 7.5-6.3s7.5 2.3 7.5 6.3V21ZM16.4 4.5a3.5 3.5 0 1 1-1.9 6.45 5.6 5.6 0 0 0 0-5.9 3.5 3.5 0 0 1 1.9-.55ZM15.5 12.4c4.8-.4 7.5 2.3 7.5 5.8v2.1h-5v-1.6c0-2.7-.9-4.8-2.5-6.3Z"/></svg><span>Top artists</span></a>';

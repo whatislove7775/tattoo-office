@@ -1,4 +1,4 @@
-/* CSS handles idle motion. JavaScript only moves a card during a mouse drag. */
+/* CSS animates the cards. JavaScript sizes their paths and handles mouse drag. */
 (function (global) {
   'use strict';
 
@@ -8,6 +8,32 @@
     var events = new AbortController();
     var reducedMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
     var drag = null;
+    var slots = Array.from(container.querySelectorAll('.polaroid-slot'));
+
+    function sizeFlightPaths() {
+      var layout = global.getComputedStyle(container);
+      var gapX = parseFloat(layout.columnGap);
+      var gapY = parseFloat(layout.rowGap);
+
+      // Each path can use the extra room in its grid cell and half of the gap.
+      // Keep a small clearance even when adjacent cards reach the same edge.
+      var paths = slots.map(function (slot) {
+        var cell = slot.parentElement;
+        return {
+          slot: slot,
+          x: Math.max(0, (cell.clientWidth - slot.offsetWidth + gapX) / 2 - 5),
+          y: Math.max(0, (cell.clientHeight - slot.offsetHeight + gapY) / 2 - 5)
+        };
+      });
+      paths.forEach(function (path) {
+        path.slot.style.setProperty('--flight-x', path.x + 'px');
+        path.slot.style.setProperty('--flight-y', path.y + 'px');
+      });
+    }
+
+    var layoutObserver = new ResizeObserver(sizeFlightPaths);
+    layoutObserver.observe(container);
+    slots.forEach(function (slot) { layoutObserver.observe(slot); });
 
     container.addEventListener('pointerdown', function (event) {
       if (drag || event.pointerType !== 'mouse' || event.button !== 0 || reducedMotion.matches) return;
@@ -61,6 +87,7 @@
     });
 
     this.stop = function () {
+      layoutObserver.disconnect();
       events.abort();
       if (drag) release({ pointerId: drag.pointerId });
     };
