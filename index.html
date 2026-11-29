@@ -42,8 +42,9 @@
 <svg class="header-shadow" id="headerShadow" aria-hidden="true" focusable="false">
   <defs>
     <filter id="headerShadowFilter" x="-10%" y="-40%" width="120%" height="180%">
-      <feDropShadow dy="6" stdDeviation="6" result="shadow"/>
+      <feDropShadow dy="5" stdDeviation="8" result="shadow"/>
       <feComposite in="shadow" in2="SourceAlpha" operator="out"/>
+      <feGaussianBlur stdDeviation="1"/>
     </filter>
   </defs>
   <path id="headerShadowPath"></path>
@@ -58,6 +59,9 @@
         <rect width="100%" height="200%" fill="white"/>
         <use href="#headerShapePath" fill="black"/>
       </mask>
+      <filter id="headerDepthSoftness">
+        <feGaussianBlur stdDeviation="1.5"/>
+      </filter>
       <linearGradient id="barFinish" x2="0" y2="1">
         <stop class="header-glass-shine"/><stop offset=".23" class="header-glass-shine"/><stop offset=".75" class="header-glass-face"/><stop offset="1" class="header-glass-lower-glint"/>
       </linearGradient>
@@ -71,7 +75,9 @@
         <stop class="bar-highlight"/><stop offset="1" class="menu-surface"/>
       </linearGradient>
     </defs>
-    <g mask="url(#headerDepthMask)"><use class="header__depth" href="#headerShapePath"/></g>
+    <g filter="url(#headerDepthSoftness)">
+      <g mask="url(#headerDepthMask)"><use class="header__depth" href="#headerShapePath"/></g>
+    </g>
     <g class="header__surface"><path id="headerShapePath"></path></g>
     <use class="header__bevel" href="#headerShapePath"/>
   </svg>
