@@ -8,6 +8,13 @@
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
   --bar-highlight: #fff;
   --bar-edge: #ececec;
+  --glass-shine: rgb(255 255 255 / .94);
+  --glass-face: rgb(252 252 252 / .57);
+  --glass-edge: rgb(235 235 235 / .66);
+  --glass-stroke: rgb(153 153 153 / .33);
+  --glass-shadow: .23;
+  --slider-ink: #c9c9c9;
+  --slider-shine: #fff;
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
   --ink-3: #646464;
@@ -20,16 +27,38 @@
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
   --bar-highlight: #383838;
   --bar-edge: #282828;
+  --glass-shine: rgb(60 60 60 / .94);
+  --glass-face: rgb(39 39 39 / .68);
+  --glass-edge: rgb(22 22 22 / .76);
+  --glass-stroke: rgb(225 225 225 / .18);
+  --glass-shadow: .5;
+  --slider-ink: #202020;
+  --slider-shine: #535353;
   --field-surface: #202020;
   --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
   --ink-3: #b4b4b4;
   --focus-edge: #a3a3a3;
 }
 .bar-highlight { stop-color: var(--bar-highlight); }
-.bar-edge { stop-color: var(--bar-edge); }
+.header-glass-shine { stop-color: var(--glass-shine); }
+.header-glass-face { stop-color: var(--glass-face); }
+.header-glass-edge { stop-color: var(--glass-edge); }
 .menu-surface { stop-color: var(--panel-2); }
-#headerShapePath { fill: url(#barFinish); }
+#headerShapePath { fill: url(#barFinish); stroke: var(--glass-stroke); }
 #menuShapePath { fill: url(#menuFinish); }
+.header__glass {
+  position: absolute;
+  inset: 0;
+  clip-path: url(#headerGlassClip);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+#headerShadowPath { filter: url(#headerShadowFilter); }
+#headerShadowFilter feDropShadow { flood-opacity: var(--glass-shadow); }
+@media (max-width: 700px) {
+  .header__glass { height: var(--mobile-brand-height); }
+  .header::before { background: linear-gradient(var(--browser-canvas) calc(100% - 24px), transparent); }
+}
 
 .ranking-launch.chrome, #siteHeader > .ranking-launch.chrome,
 .office-feature .ranking-tools .ranking-mobile-back, #loginPanel {
@@ -327,6 +356,22 @@ body :is(#booking-back, .window-head .back, .section-head .master-back, .ranking
   font-size: clamp(17px, 8cqi, 24px);
   font-weight: 500;
   letter-spacing: -.015em;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .rent-slider__text {
+      background: linear-gradient(90deg, var(--slider-ink) 43%, var(--slider-shine) 50%, var(--slider-ink) 57%) 100% 50% / 250% 100% no-repeat;
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+      animation: booking-label-shine 3s ease-in-out infinite;
+    }
+    .rent-slider.is-dragging .rent-slider__text { animation-play-state: paused; }
+    @keyframes booking-label-shine {
+      0%, 12% { background-position: 100% 50%; }
+      82%, 100% { background-position: 0% 50%; }
+    }
+  }
 }
 
 @media (max-width: 700px) {

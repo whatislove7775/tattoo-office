@@ -39,13 +39,23 @@
 </svg>
 
 <!-- ========== шапка: бегущая строка + логотип одним корпусом ========== -->
-<svg class="header-shadow" id="headerShadow" aria-hidden="true" focusable="false"><path id="headerShadowPath"></path></svg>
+<svg class="header-shadow" id="headerShadow" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="headerShadowFilter" x="-10%" y="-40%" width="120%" height="180%">
+      <feDropShadow dy="7" stdDeviation="9" result="shadow"/>
+      <feComposite in="shadow" in2="SourceAlpha" operator="out"/>
+    </filter>
+  </defs>
+  <path id="headerShadowPath"></path>
+</svg>
 <div class="header" id="siteHeader">
   <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="menu loginPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="menuMorphPath" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="header__glass" aria-hidden="true"></div>
   <svg class="header__shape" aria-hidden="true" focusable="false">
     <defs>
+      <clipPath id="headerGlassClip"><use href="#headerShapePath"/></clipPath>
       <linearGradient id="barFinish" x2="0" y2="1">
-        <stop class="bar-highlight"/><stop offset="1" class="bar-edge"/>
+        <stop class="header-glass-shine"/><stop offset=".48" class="header-glass-face"/><stop offset="1" class="header-glass-edge"/>
       </linearGradient>
       <linearGradient id="menuFinish" gradientUnits="userSpaceOnUse" x2="0" y2="46">
         <stop class="bar-highlight"/><stop offset="1" class="menu-surface"/>
@@ -97,7 +107,7 @@
 <div class="site-bottom">
   <div class="rent-slider" id="rentSlider">
     <span class="rent-slider__hit-area" aria-hidden="true"></span>
-    <span class="rent-slider__label" aria-hidden="true" data-keep-case>slide for booking</span>
+    <span class="rent-slider__label" aria-hidden="true" data-keep-case><span class="rent-slider__text">slide for booking</span></span>
     <button class="rent-slider__thumb" id="rentSliderThumb" type="button" role="slider" aria-label="Потяните вправо, чтобы забронировать место" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Перетащите вправо" tabindex="0"><svg class="ui-icon"><use href="#ui-arrow-right"></use></svg></button>
   </div>
 
