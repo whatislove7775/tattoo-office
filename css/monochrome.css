@@ -3051,20 +3051,15 @@ body.admin-session [data-admin-section="users"] .pro-scroll thead th {position:s
 .own-profile__tabs {
   display:flex;
   align-items:center;
-  gap:3px;
+  gap:8px;
   flex-wrap:wrap;
   width:fit-content;
   max-width:100%;
-  padding:3px;
-  border:1px solid var(--panel-edge);
-  border-radius:13px;
-  background:var(--panel-2);
-  box-shadow:inset 0 1px 3px #0001;
 }
 /* Вкладки профиля — как на публичной странице мастера (Portfolio / Drafts / О себе) */
-.office-feature .own-profile__tabs .tab {display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:1px solid transparent;border-radius:9px;background:transparent;box-shadow:none;color:var(--ink-2);font:inherit;font-size:16px;text-shadow:none;cursor:pointer;}
+.office-feature .own-profile__tabs .tab {display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:0;border-radius:22px;background:transparent;box-shadow:none;color:var(--ink-2);font:inherit;font-size:16px;text-shadow:none;cursor:pointer;}
 .office-feature .own-profile__tabs .tab__label {font-style:normal;text-decoration:none;}
-.office-feature .own-profile__tabs .tab[aria-selected="true"] {border-color:var(--panel-edge);background:var(--control-fill);box-shadow:var(--control-shadow);color:var(--ink);}
+.office-feature .own-profile__tabs .tab[aria-selected="true"] {background:var(--control-fill);box-shadow:var(--control-shadow);color:var(--ink);}
 .own-about__head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .own-about__head h3 {margin:0;}
 .own-about__head .chrome {min-height:32px;padding:4px 12px;font-size:13px;}
@@ -3074,7 +3069,7 @@ body.admin-session [data-admin-section="users"] .pro-scroll thead th {position:s
 .office-feature .cabinet-public-profile.own-profile {padding:0;border:0;border-radius:0;background:none;}
 @media (max-width:700px) {
   .master-profile > .own-photo {align-self:start;}
-  .own-profile__tabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+  .own-profile__tabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
   .office-feature .own-profile__tabs .tab {flex:none;padding:8px 10px;font-size:15px;}
 }
 
