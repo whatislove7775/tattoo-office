@@ -8,14 +8,15 @@
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
   --bar-highlight: #fff;
   --bar-edge: #ececec;
-  --glass-shine: rgb(255 255 255 / .98);
-  --glass-face: rgb(235 235 235 / .62);
-  --glass-edge: rgb(173 173 173 / .8);
-  --glass-stroke: rgb(125 125 125 / .35);
-  --glass-bevel-light: #fff;
-  --glass-bevel-shade: rgb(50 50 50 / .36);
-  --glass-inner-shadow: .33;
-  --glass-shadow: .32;
+  --glass-shine: rgb(255 255 255 / .96);
+  --glass-face: rgb(249 249 249 / .72);
+  --glass-lower-glint: rgb(255 255 255 / .88);
+  --glass-stroke: rgb(145 145 145 / .22);
+  --glass-rim-light: #fff;
+  --glass-rim-reflection: rgb(255 255 255 / .82);
+  --glass-side-light: #e9e9e9;
+  --glass-side-tone: #d3d3d3;
+  --glass-shadow: .18;
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
   --ink-3: #646464;
@@ -28,14 +29,15 @@
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
   --bar-highlight: #383838;
   --bar-edge: #282828;
-  --glass-shine: rgb(86 86 86 / .94);
-  --glass-face: rgb(43 43 43 / .7);
-  --glass-edge: rgb(12 12 12 / .88);
+  --glass-shine: rgb(56 56 56 / .94);
+  --glass-face: rgb(34 34 34 / .76);
+  --glass-lower-glint: rgb(47 47 47 / .84);
   --glass-stroke: rgb(225 225 225 / .18);
-  --glass-bevel-light: rgb(255 255 255 / .38);
-  --glass-bevel-shade: rgb(0 0 0 / .66);
-  --glass-inner-shadow: .49;
-  --glass-shadow: .5;
+  --glass-rim-light: rgb(255 255 255 / .35);
+  --glass-rim-reflection: rgb(255 255 255 / .18);
+  --glass-side-light: #383838;
+  --glass-side-tone: #242424;
+  --glass-shadow: .4;
   --field-surface: #202020;
   --field-shadow: inset 0 2px 5px #0007, 0 1px #fff2;
   --ink-3: #b4b4b4;
@@ -44,24 +46,26 @@
 .bar-highlight { stop-color: var(--bar-highlight); }
 .header-glass-shine { stop-color: var(--glass-shine); }
 .header-glass-face { stop-color: var(--glass-face); }
-.header-glass-edge { stop-color: var(--glass-edge); }
-.header-bevel-light { stop-color: var(--glass-bevel-light); }
-.header-bevel-shade { stop-color: var(--glass-bevel-shade); }
+.header-glass-lower-glint { stop-color: var(--glass-lower-glint); }
+.header-rim-light { stop-color: var(--glass-rim-light); }
+.header-rim-reflection { stop-color: var(--glass-rim-reflection); }
+.header-side-light { stop-color: var(--glass-side-light); }
+.header-side-tone { stop-color: var(--glass-side-tone); }
 .menu-surface { stop-color: var(--panel-2); }
 .header__surface { fill: url(#barFinish); stroke: var(--glass-stroke); stroke-width: 1; }
 #headerShapePath { fill: inherit; stroke: inherit; stroke-width: inherit; }
 .header__bevel {
   fill: none;
   stroke: url(#headerBevel);
-  stroke-width: 4;
+  stroke-width: 3;
   clip-path: url(#headerGlassClip);
 }
-.header__inner-shadow {
-  fill: #000;
-  stroke: none;
-  filter: url(#headerInnerShadow);
+.header__depth {
+  fill: url(#headerSide);
+  stroke: var(--glass-stroke);
+  stroke-width: 1;
+  transform: translateY(4px);
 }
-#headerInnerShadow feFlood { flood-opacity: var(--glass-inner-shadow); }
 #menuShapePath { fill: url(#menuFinish); }
 .header__glass {
   position: absolute;
@@ -74,6 +78,7 @@
 #headerShadowFilter feDropShadow { flood-opacity: var(--glass-shadow); }
 @media (max-width: 700px) {
   .header__glass { height: var(--mobile-brand-height); }
+  .header__depth { transform: translateY(3px); }
   .header::before { background: linear-gradient(var(--browser-canvas) calc(100% - 24px), transparent); }
 }
 
@@ -146,7 +151,7 @@
 @media (forced-colors: active) {
   :root, :root[data-theme="dark"] { --focus-edge: Highlight; }
   .header__surface, #menuShapePath { fill: Canvas; }
-  .header__bevel, .header__inner-shadow { display: none; }
+  .header__bevel, .header__depth { display: none; }
   .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
 }
 
