@@ -422,6 +422,8 @@ body[data-page="masters"] .site-bottom .rent-slider { transform:translateY(calc(
 .master-profile__action .btn--primary { display:flex;justify-content:center;width:100%;background:var(--action-fill);border-color:#333;color:#fff;box-shadow:0 3px 8px #0002; }
 .office-feature .club-rates { padding:0;border:0;background:none;box-shadow:none; }
 body[data-page="booking"] .site-bottom .rent-slider { display:none; }
+.site-bottom .foot,body[data-page="masters"] .site-bottom .foot { background:linear-gradient(155deg,#f0f0f0,#dedede);border-color:#d1d1d1; }
+:root[data-theme="dark"] .site-bottom .foot { background:linear-gradient(155deg,#333,#252525);border-color:#484848; }
 .office-feature input[type="checkbox"],.office-feature input[type="radio"] { width:22px;height:22px;border:1px solid var(--panel-edge);background:var(--panel);box-shadow:none;transition:background .15s,border-color .15s; }
 .office-feature input[type="checkbox"]:checked,.office-feature input[type="radio"]:checked { background:#242424;border-color:#242424; }
 .office-feature input[type="checkbox"]:checked::after { content:'';width:10px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg); }
@@ -1280,8 +1282,8 @@ a>.ui-icon {flex:none;}
 /* Dark outlines have one constant edge, without a second bevel highlight. */
 :root[data-theme="dark"] {--control-shadow:0 2px 6px #0003;}
 :root[data-theme="dark"] :is(#dialog,.modal__window) {border:1px solid var(--ink-3);box-shadow:0 20px 60px #0007;}
-:root[data-theme="dark"] :is(.modal__bar,.login,.rent-slider,.rent-slider__thumb,.find-cards,.about-grid>div,.rules-booking,.master__photo,.work__img,.choice,.time,.steps b,.tabs,.office-select,.office-picker,.chrome,.btn,.calendar button,.desktop-shortcut) {box-shadow:0 3px 8px #0003!important;}
-:root[data-theme="dark"] :is(.modal__bar,.login,.find-cards,.about-grid>div,.note-paper,.rules-booking,.choice,.time,.tabs,.office-select,.office-picker,.calendar button) {border-color:var(--panel-edge);}
+:root[data-theme="dark"] :is(.modal__bar,.login,.foot,.rent-slider,.rent-slider__thumb,.find-cards,.about-grid>div,.rules-booking,.master__photo,.work__img,.choice,.time,.steps b,.tabs,.office-select,.office-picker,.chrome,.btn,.calendar button,.desktop-shortcut) {box-shadow:0 3px 8px #0003!important;}
+:root[data-theme="dark"] :is(.modal__bar,.login,.foot,.find-cards,.about-grid>div,.note-paper,.rules-booking,.choice,.time,.tabs,.office-select,.office-picker,.calendar button) {border-color:var(--panel-edge);}
 :root[data-theme="dark"] :is(#dialog .close,.modal__x) {color:var(--ink);background:var(--control-fill);text-shadow:none;}
 :root[data-theme="dark"] :is(#dialog .close,.modal__x,.calendar-head button,.model-controls button,.date-open,.picker-month button,.photo-viewer__bar button,.photo-viewer__stage button) {border:1px solid var(--panel-edge)!important;box-shadow:0 2px 7px #0003!important;}
 :root[data-theme="dark"] :is(#dialog .close,.modal__x):focus-visible {outline-offset:0;}
