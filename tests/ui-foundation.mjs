@@ -34,12 +34,12 @@ try{
   await page.goto(base+'/#/signup/master');await page.locator('#auth-form').waitFor();
   assert.match(await page.locator('#auth-form button[type=submit]').innerText(),/Создать Tattoo Office Pass/);
   await page.locator('[name=name]').fill('Тестовый Мастер');await page.locator('[name=email]').fill('ui-master@test.invalid');await page.locator('[name=password]').fill('Only-test-password-2026');await page.locator('[name=rules]').check();await page.locator('[name=consent]').check();await page.locator('#auth-form button[type=submit]').click();
-  await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-public-profile').waitFor();
+  await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-nav').waitFor();await page.locator('[data-cabtab=profile]').click();await page.locator('.cabinet-public-profile').waitFor();
   const ownId=(await (await context.request.get(base+'/api/me')).json()).user.publicProfileId;
   const ownUrl=base+'/#/master/'+ownId;
   assert.equal(await page.locator('.master-pass__link').getAttribute('href'),'#/master/'+ownId);
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
-  await page.locator('[data-copy-master-pass]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),ownUrl);
+  await page.locator('[data-share-master-pass]').click();await page.locator('[data-qr-master-pass]').click();await page.locator('#master-share-qr img').waitFor();await page.locator('[data-copy-master-pass]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),ownUrl);
   const [ownPreview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:/Посмотреть профиль/}).click()]);
   await ownPreview.locator('.master__name').waitFor();assert.match(await ownPreview.locator('.master__name').innerText(),/Тестовый Мастер/);await ownPreview.close();
   await page.locator('[data-cabtab=profile]').click();await page.locator('#profile-form').waitFor();
@@ -96,7 +96,10 @@ try{
   const cityLayout=await page.locator('.city-choice').evaluate(el=>{const box=el.getBoundingClientRect(),title=el.querySelector('h2').getBoundingClientRect(),list=el.querySelector('.city-choice__list').getBoundingClientRect();return {height:box.height,offset:Math.abs((title.top+list.bottom)/2-(box.top+box.bottom)/2)};});
   assert.ok(cityLayout.height>=420&&cityLayout.offset<35,'City choices should be centered inside the mobile card');await page.screenshot({path:`${output}/booking-city-mobile.png`});
   await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/#/booking');await page.locator('[data-city=spb]').click();
-  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);await page.locator(`[data-day="${tomorrow}"]`).click();await page.locator('#booking-next').click();await page.locator('.booking-time-group[open] .time:not([disabled])').first().click();await page.locator('.resource-choice:not([disabled])').first().click();await page.locator('#booking-next').click();await page.locator('#booking-next').click();await page.locator('#booking-agree').check();await page.locator('#booking-next').click();await page.waitForURL('**/#/payment/*');await page.locator('.payment-booking').waitFor();await page.locator('#test-pay').click();await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-next').waitFor();
+  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);await page.locator(`[data-day="${tomorrow}"]`).click();await page.locator('#booking-next').click();if (await page.locator('.booking-wheels').isVisible()) {
+    await page.locator('.booking-wheel').nth(1).getByRole('button',{name:'6 ч'}).click();
+    await page.waitForFunction(()=>document.querySelector('[data-wheel-status]')?.textContent.includes('—') && document.querySelector('.receipt').innerText.includes('6 ч'));
+  } else await page.locator('.booking-time-group[open] .time:not([disabled])').first().click();await page.locator('.resource-choice:not([disabled])').first().click();await page.locator('#booking-next').click();await page.locator('#booking-next').click();await page.locator('#booking-agree').check();await page.locator('#booking-next').click();await page.waitForURL('**/#/payment/*');await page.locator('.payment-booking').waitFor();await page.locator('#test-pay').click();await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-next').waitFor();
   for (const key of ['info','privacy','data','offer']) {
     await page.goto(base+'/#/legal/'+key);await page.locator('.prose').waitFor();assert.match(await page.locator('.prose').innerText(),/Tattoo1office@gmail.com/);assert.match(await page.locator('.prose').innerText(),/183800043387/);
   }

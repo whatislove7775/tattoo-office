@@ -1,3 +1,4 @@
+import {availableBookingHour, bookingWheelsHTML, mountBookingWheels} from "./booking-wheels.js";
 import {bindFileUpload} from "./file-upload.js";
 import {mountGallery} from "./profile-media.js";
 import {mountAboutEditor} from "./master-about-editor.js";
@@ -101,6 +102,7 @@ let adminCity = "spb";
 let month = draft.date.slice(0, 7),
   availability = null,
   bookingResult = null;
+let activeBookingWheels;
 const storage = {
   get: (k, f) => {
     try {
@@ -837,6 +839,21 @@ function bookingExtra(item) {
     : `<input aria-label="Количество: ${esc(item.name)}" type="number" min="0" max="${Math.min(100,item.stock)}" value="${quantity}" data-extra="${item.id}" ${item.stock ? "" : "disabled"}>`;
   return `<label class="extra"><span><span class="extra__name">${esc(item.name)}${catalogHelp(item)}</span><br><small class="muted">${catalogPriceLabel(item)}${details}</small></span>${control}</label>`;
 }
+function bookingWaitlistAction() {
+  if (!me || !["resident", "guest"].includes(me.role) || !availability.slots.some(slot => !slot.free.length)) return "";
+  return '<p class="pro-waitlist"><button type="button" class="chrome" id="waitlist-join">Нужное время занято? Встать в лист ожидания</button></p>';
+}
+
+function bookingWorkspaces() {
+  const selected = availability.slots.find(slot => slot.hour === draft.hour);
+  return `<div class="booking-resource-intro"><h3>Рабочее место</h3><p>${selected ? "Выберите свободное место на весь сеанс." : "Сначала выберите удобное время."}</p></div><div class="choices">${pub.resources
+    .filter(r => r.active && resourceCity(r) === draft.city)
+    .map(r => {
+      const chosen = draft.resourceId === r.id, free = selected?.free.includes(r.id);
+      return `<button type="button" class="choice resource-choice ${chosen ? "selected" : ""}" data-resource="${r.id}" aria-pressed="${chosen}" ${free ? "" : "disabled"}><img class="resource-choice__photo" src="${esc(resourcePhoto(r))}" alt="" loading="lazy"><span><b>${esc(r.name)}</b><small>${!selected ? "Сначала выберите время" : free ? "Свободно на весь сеанс" : "Занято"}</small></span><span class="resource-choice__state" aria-hidden="true">${chosen ? '<svg class="ui-icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>' : ""}</span></button>`;
+    }).join("")}</div>`;
+}
+
 function bookingPage() {
   if (!draft.city) return cityChoicePage();
   const s = pub.settings,
@@ -845,14 +862,11 @@ function bookingPage() {
   if (draft.step === 0)
     body = `<h2>Когда встретимся?</h2><p data-help class="small muted">Выберите день и продолжительность. Время — московское.</p>${calendarHTML()}<div class="choices">${[3, 6, 12].map((h, i) => `<button data-duration="${h}" class="choice ${draft.duration === h ? "selected" : ""}"><span><b>${["Короткий", "Средний", "Большой"][i]}</b><small>до ${h} часов</small></span><em>${money(roleRates()[h])}</em></button>`).join("")}</div>`;
   if (draft.step === 1) {
-    const selected = availability?.slots.find((x) => x.hour === draft.hour);
-    body = `<h2>У окна или в тишине?</h2><p class="small muted">${dateLabel(draft.date + "T12:00:00+03:00")} · ${draft.duration} ч · время московское</p>${bookingTimePicker()}${me && ["resident", "guest"].includes(me.role) && availability?.slots.some((x) => !x.free.length) ? '<p class="pro-waitlist"><button type="button" class="chrome" id="waitlist-join">Нужное время занято? Встать в лист ожидания</button></p>' : ""}<div class="booking-resource-intro"><h3>Рабочее место</h3><p>${selected ? "Выберите свободное место на весь сеанс." : "Сначала выберите удобное время."}</p></div><div class="choices">${pub.resources
-      .filter((x) => x.active && resourceCity(x) === draft.city)
-      .map(
-        (r) =>
-          `<button class="choice resource-choice ${draft.resourceId === r.id ? "selected" : ""}" data-resource="${r.id}" ${selected?.free.includes(r.id) ? "" : "disabled"}><img class="resource-choice__photo" src="${esc(resourcePhoto(r))}" alt="" loading="lazy"><span><b>${esc(r.name)}</b><small>${!selected ? "Сначала выберите время" : selected.free.includes(r.id) ? "Свободно на весь сеанс" : "Занято"}</small></span><span class="resource-choice__state" aria-hidden="true">${draft.resourceId === r.id ? '<svg class="ui-icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>' : ""}</span></button>`,
-      )
-      .join("")}</div>`;
+    body = `<h2>Время и место</h2><p class="small muted">${dateLabel(draft.date + "T12:00:00+03:00")} · время московское</p>
+      ${bookingWheelsHTML(availability.slots, draft.hour, draft.duration)}
+      <div id="booking-time-desktop">${bookingTimePicker()}</div>
+      <div id="booking-waitlist">${bookingWaitlistAction()}</div>
+      <div id="booking-workspaces">${bookingWorkspaces()}</div>`;
   }
   if (draft.step === 2) {
     const items = pub.catalog.filter(x => !selectedFee() || x.onlineReceipt !== false);
@@ -872,6 +886,118 @@ function bookingPage() {
     `${testNote()}<ol class="steps">${steps.map((x, i) => `<li${i === draft.step ? ' class="active" aria-current="step"' : ""}><b>${i + 1}</b>${x}</li>`).join("")}</ol><div class="booking-grid${draft.step === 3 ? " booking-grid--review" : ""}"><div>${body}</div>${draft.step === 3 ? "" : receipt()}</div><div class="form-actions"><button class="back-btn" id="booking-back">${draft.step ? "← Назад" : "← Город"}</button><button class="chrome" id="booking-next" ${draft.step === 3 && !me ? "disabled" : ""}>${draft.step === 3 ? "Подтвердить" : "Далее"} →</button></div><p id="booking-error" class="form-error" role="alert"></p>`,
   );
 }
+function mountBookingTimeStep() {
+  const root = $("[data-booking-wheels]");
+  const desktop = $("#booking-time-desktop"), workspaces = $("#booking-workspaces");
+  const waitlist = $("#booking-waitlist"), status = $("[data-wheel-status]", root);
+  const next = $("#booking-next");
+  let pendingDuration = null, request = 0;
+  const isCurrent = () => root.isConnected && activeBookingWheels === wheels;
+
+  function paintSelection() {
+    workspaces.innerHTML = bookingWorkspaces();
+    const oldReceipt = $(".receipt");
+    if (oldReceipt) oldReceipt.outerHTML = receipt();
+    for (const button of $$("[data-hour]", desktop)) {
+      const selected = +button.dataset.hour === draft.hour;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    const slot = availability.slots.find(item => item.hour === draft.hour);
+    status.textContent = slot ? bookingTimeRange(draft.hour, draft.duration) +
+      (slot.pricePercent ? ` · ${slot.pricePercent > 0 ? "+" : "−"}${Math.abs(slot.pricePercent)}%` : "") :
+      "Выберите другую дату или более короткий тариф.";
+  }
+
+  function selectHour(hour) {
+    if (!isCurrent() || pendingDuration !== null || hour === draft.hour || !availability.slots.some(item => item.hour === hour && item.free.length)) return;
+    draft.hour = hour;
+    draft.resourceId = null;
+    $("#booking-error").textContent = "";
+    paintSelection();
+  }
+
+  async function selectDuration(duration) {
+    if (!isCurrent() || duration === (pendingDuration ?? draft.duration)) return;
+    const token = ++request;
+    pendingDuration = duration;
+    next.disabled = true;
+    workspaces.inert = true;
+    waitlist.inert = true;
+    root.setAttribute("aria-busy", "true");
+    status.textContent = "Проверяем свободные места…";
+    $("#booking-error").textContent = "";
+    try {
+      const result = await api("/availability?" + new URLSearchParams({ date: draft.date, duration, city: draft.city }));
+      if (token !== request || !isCurrent()) return;
+      const hour = availableBookingHour(result.slots, draft.hour);
+      const slot = result.slots.find(item => item.hour === hour);
+      if (hour !== draft.hour || !slot?.free.includes(draft.resourceId)) draft.resourceId = null;
+      draft.duration = duration;
+      draft.hour = hour;
+      availability = result;
+      wheels.setSlots(result.slots, hour);
+      desktop.innerHTML = bookingTimePicker();
+      waitlist.innerHTML = bookingWaitlistAction();
+      paintSelection();
+    } catch (error) {
+      if (token !== request || !isCurrent()) return;
+      wheels.setDuration(draft.duration);
+      wheels.setHour(availableBookingHour(availability.slots, draft.hour));
+      status.textContent = "Не удалось обновить свободное время.";
+      $("#booking-error").textContent = error.message;
+    } finally {
+      if (token === request && isCurrent()) {
+        pendingDuration = null;
+        workspaces.inert = false;
+        waitlist.inert = false;
+        root.removeAttribute("aria-busy");
+        next.disabled = false;
+      }
+    }
+  }
+
+  const wheels = mountBookingWheels(root, { onHour: selectHour, onDuration: selectDuration });
+  activeBookingWheels = wheels;
+  paintSelection();
+  desktop.onclick = event => {
+    const button = event.target.closest("[data-hour]:not([disabled])");
+    if (!button) return;
+    selectHour(+button.dataset.hour);
+    wheels.setHour(draft.hour);
+  };
+  workspaces.onclick = event => {
+    const button = event.target.closest("[data-resource]:not([disabled])");
+    if (!button) return;
+    const resource = button.dataset.resource;
+    wheels.settle();
+    if (pendingDuration !== null || !availability.slots.some(slot => slot.hour === draft.hour && slot.free.includes(resource))) return;
+    draft.resourceId = resource;
+    $("#booking-error").textContent = "";
+    paintSelection();
+    workspaces.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+  waitlist.onclick = async event => {
+    if (!event.target.closest("#waitlist-join") || pendingDuration !== null) return;
+    const token = request;
+    const { city, date, duration } = draft;
+    const busy = availability.slots.filter(slot => !slot.free.length);
+    if (!busy.length) return;
+    try {
+      const { items: mine } = await api("/waitlist");
+      if (token !== request || !isCurrent()) return;
+      dialogForm("Лист ожидания", `<p>${dateLabel(date + "T12:00:00+03:00")} · ${duration} ч · ${esc(CITY_LABELS[city])}</p>${select("hour", "Желаемое время", busy.map((x) => [x.hour, bookingTimeRange(x.hour, duration)]), busy[0].hour)}<p data-help class="small muted">Как только место освободится, придёт уведомление в кабинет, на почту и в Telegram. Забронировать нужно будет самостоятельно — кто первый, тот и занял.</p>${mine.length ? `<h3>Ваши заявки</h3><ul class="pro-waitlist-list">${mine.map((w) => `<li>${dateLabel(w.date + "T12:00:00+03:00")} · ${w.hour}:00 · ${w.duration} ч${w.notified_at ? " · место освобождалось" : ""} <button type="button" class="small" data-waitlist-remove="${w.id}"><u>убрать</u></button></li>`).join("")}</ul>` : ""}`, (d) => api("/waitlist", "POST", { city, date, duration, hour: Number(d.hour) }));
+      $$("[data-waitlist-remove]").forEach((b) => (b.onclick = async () => { await api("/waitlist/" + b.dataset.waitlistRemove, "DELETE"); b.closest("li").remove(); notify("Заявка убрана"); }));
+    } catch (error) {
+      if (token === request && isCurrent()) notify(error.message);
+    }
+  };
+  return () => {
+    wheels.settle();
+    return pendingDuration === null;
+  };
+}
+
 async function mountBooking() {
   if (!draft.city) {
     $$("[data-city]").forEach(
@@ -918,28 +1044,8 @@ async function mountBooking() {
         }),
     );
   }
-  if (draft.step === 1) {
-    $$("[data-hour]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          draft.hour = +b.dataset.hour;
-          draft.resourceId = null;
-          render();
-        }),
-    );
-    $$("[data-resource]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          draft.resourceId = b.dataset.resource;
-          render();
-        }),
-    );
-    if ($("#waitlist-join")) $("#waitlist-join").onclick = async () => {
-      const busy = availability.slots.filter((x) => !x.free.length), mine = (await api("/waitlist")).items;
-      dialogForm("Лист ожидания", `<p>${dateLabel(draft.date + "T12:00:00+03:00")} · ${draft.duration} ч · ${esc(CITY_LABELS[draft.city])}</p>${select("hour", "Желаемое время", busy.map((x) => [x.hour, bookingTimeRange(x.hour, draft.duration)]), busy[0].hour)}<p data-help class="small muted">Как только место освободится, придёт уведомление в кабинет, на почту и в Telegram. Забронировать нужно будет самостоятельно — кто первый, тот и занял.</p>${mine.length ? `<h3>Ваши заявки</h3><ul class="pro-waitlist-list">${mine.map((w) => `<li>${dateLabel(w.date + "T12:00:00+03:00")} · ${w.hour}:00 · ${w.duration} ч${w.notified_at ? " · место освобождалось" : ""} <button type="button" class="small" data-waitlist-remove="${w.id}"><u>убрать</u></button></li>`).join("")}</ul>` : ""}`, (d) => api("/waitlist", "POST", { city: draft.city, date: draft.date, duration: draft.duration, hour: Number(d.hour) }));
-      $$("[data-waitlist-remove]").forEach((b) => (b.onclick = async () => { await api("/waitlist/" + b.dataset.waitlistRemove, "DELETE"); b.closest("li").remove(); notify("Заявка убрана"); }));
-    };
-  }
+  let timeStep;
+  if (draft.step === 1) timeStep = mountBookingTimeStep();
   onForm("#promo-form", async (d) => {
     promoInfo = d.code.trim() ? await api("/promo/check", "POST", { code: d.code }) : null;
     notify(promoInfo ? "Промокод применён" : "Промокод убран");
@@ -976,6 +1082,7 @@ async function mountBooking() {
   };
   $("#booking-next").onclick = async (e) => {
     const b = e.currentTarget;
+    if (timeStep && !timeStep()) return;
     b.disabled = true;
     try {
       if (draft.step === 1 && (!draft.resourceId || draft.hour === null))
@@ -1183,7 +1290,6 @@ function ownProfileHTML(publicProfileId) {
       <div class="own-profile__actions">
         <a class="own-profile__view" href="${esc(window.Pages.masterProfilePath(pass))}" target="_blank" rel="noopener noreferrer">Посмотреть профиль <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a>
         <button type="button" class="own-profile__edit" data-own-edit="all"><svg class="ui-icon" aria-hidden="true"><use href="#ui-edit"/></svg>Редактировать</button>
-        <button id="logout" class="small cabinet-action">Выйти</button>
       </div>
     </div>
     <div class="master own-profile__master"><div class="master-profile">
@@ -1226,6 +1332,32 @@ function shopPage(bookings) {
     ${items.length ? items.map(x => `<article class="note-paper"><div class="cabinet-expenses__head"><span>${esc(x.name)}</span><strong>${catalogPriceLabel(x)}</strong></div><p class="small muted">${x.onlineReceipt === false ? "Оплата этой позиции пока недоступна" : x.stock ? `В наличии ${x.stock} шт.` : "Нет в наличии"}</p>
       <button type="button" class="chrome" data-shop-add="${x.id}" ${sessions.length && x.stock && x.price && x.onlineReceipt !== false ? "" : "disabled"}>Добавить в сеанс</button></article>`).join("") : '<p class="small muted">Товары скоро появятся.</p>'}</section>`;
 }
+function cabinetNavigation({ activeCount, completed, balance, unread }) {
+  const groups = [
+    ["Студия", [
+      ["bookings", "Мои брони", '<use href="#ui-calendar"/>', activeCount],
+      ["history", "Архив", '<use href="#ui-history"/>', completed],
+      ["balance", "Баланс", '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-5 5h2"/>', money(balance)],
+      ...(me.accountType === "master" ? [["shop", "Tattoo Office Shop", '<path d="M5 8h14l2 13H3L5 8zM9 10V6a3 3 0 0 1 6 0v4"/>']] : []),
+    ]],
+    ["Аккаунт", [
+      ["notifications", "Входящие", '<path d="M3 15v4h18v-4l-3-9H6l-3 9zm0 0h6l1 2h4l1-2h6"/>', unread || null],
+      ["profile", "Профиль", '<use href="#ui-user"/>'],
+    ]],
+  ];
+  return `<nav class="cabinet-nav" aria-label="Разделы личного кабинета">${groups.map(([group, entries]) => `<section class="cabinet-nav__group" aria-label="${group}">
+    <h3>${group}</h3>
+    <ul>${entries.map(([key, title, shape, meta]) => `<li><button type="button" class="cabinet-nav__row" data-cabtab="${key}" aria-controls="cabinet-panel" aria-pressed="${key === cabTab}">
+      <span class="cabinet-nav__content">
+      <span class="cabinet-nav__icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg></span>
+      <span class="cabinet-nav__label">${title}</span>
+      <span class="cabinet-nav__value">${meta ?? ""}</span>
+      <svg class="cabinet-nav__chevron ui-icon" aria-hidden="true"><use href="#ui-chevron-right"/></svg>
+      </span>
+    </button></li>`).join("")}</ul>
+  </section>`).join("")}</nav>`;
+}
+
 async function cabinetPage() {
   if (!me) return authPage(false);
   const data = await api("/bookings"),
@@ -1237,7 +1369,7 @@ async function cabinetPage() {
     ),
     done = data.bookings.filter((b) => b.status === "completed").length;
   const bookingBalance = bookingBalanceSection(active,data.payments);
-  if (me.accountType === "master" && ["portfolio", "drafts"].includes(cabTab)) { profileTab = cabTab; cabTab = "bookings"; }
+  if (me.accountType === "master" && ["portfolio", "drafts"].includes(cabTab)) { profileTab = cabTab; cabTab = "profile"; }
   const personalPoints=cabTab==="profile"&&me.accountType==="master"?await api("/me/ranking"):null;
   const publicProfileId = me.publicProfileId || me.id;
   const running = active.find(b=>trackedSession(b) && b.started_at && !b.finished_at);
@@ -1276,23 +1408,32 @@ async function cabinetPage() {
     const names={name:"имя",avatar:"фото",city:"город",bio:"описание от 80 символов",specialty:"стиль",experience:"стаж",portfolio:"хотя бы одну работу"};
     body=`<section class="personal-ranking"><h3>Ваши баллы за всё время: ${personalPoints.score.toLocaleString("ru-RU")} ${pointsWord(personalPoints.score)}</h3><p>Баллы за завершённые и полностью оплаченные сеансы.</p><p>Профиль заполнен: ${personalPoints.profileProgress.filled} из ${personalPoints.profileProgress.total}.${personalPoints.profileProgress.missing.length?` Добавьте: ${personalPoints.profileProgress.missing.map(k=>names[k]).join(", ")}.`:" Все поля заполнены."}</p></section>`+body;
   }
-  // Работы и эскизы теперь во вкладках самого профиля наверху.
-  const accent = '';
+  const navigation = cabinetNavigation({
+    activeCount: active.filter(booking => booking.status !== "awaiting_date").length,
+    completed: done,
+    balance: me.balance + bookingBalance.amount,
+    unread: inbox.notifications.filter(item => !item.read_at).length,
+  });
+  const upcoming = next ? `<section class="cabinet-next"><span class="eyebrow">${running ? "Текущий сеанс" : "Ближайшая запись"}</span>${bookingItem(next,data.payments)}</section>` : "";
   return win(
     "My profile",
-    `${testNote()}<div class="cabinet">${me.accountType === "master" ? `${awaitingBlock}${ownProfileHTML(publicProfileId)}` : `<div class="row between cabinet-heading"><div><h2>${esc(me.name)}</h2><p class="small muted cabinet-email"><code>${esc(me.email)}</code></p></div><button id="logout" class="small cabinet-action">Выйти</button></div>${awaitingBlock}`}${expenseBlock}<div class="summary-cards"><div class="stat"><span class="eyebrow">НА БАЛАНСЕ</span><strong>${money(me.balance + bookingBalance.amount)}</strong>${bookingBalance.count ? `<button type="button" class="small" data-cabtab="balance">Для бронирования · ${money(bookingBalance.amount)}</button>` : '<span class="small muted">для следующей записи</span>'}</div><div class="stat"><span class="eyebrow">В КАЛЕНДАРЕ</span><strong>${active.filter(b => b.status !== "awaiting_date").length}</strong><a class="small" href="#/booking">Забронировать место</a></div><div class="stat"><span class="eyebrow">ЗАВЕРШЕНО</span><strong>${done}</strong><span class="small muted">сеансов в этом офисе</span></div></div>${next?`<section class="cabinet-next"><span class="eyebrow">${running ? "Текущий сеанс" : "Ближайшая запись"}</span>${bookingItem(next,data.payments)}</section>`:""}${loyaltyCard(data.loyalty, accent)}<div class="tabs">${[
-      ["bookings", "Мои записи"],
-      ["history", "Архив"],
-      ["balance", "Баланс"],
-      ...(me.accountType === "master" ? [["shop", "Tattoo Office Shop"]] : []),
-      ["notifications", "Входящие"],
-      ["profile", "Личное дело"],
-    ]
-      .map(
-        ([v, l]) =>
-          `<button data-cabtab="${v}" data-label="${l}" aria-selected="${v === cabTab}">${l}</button>`,
-      )
-      .join("")}</div><div class="cabinet-content">${body}</div></div>`,
+    `${testNote()}<div class="cabinet">
+      <div class="cabinet-person">
+        <img src="${esc(accountAvatar())}" alt="" width="47" height="47">
+        <div class="cabinet-person__name"><strong>${esc(me.name)}</strong><span>${me.accountType === "master" ? "Tattoo Office Pass" : esc(me.email)}</span></div>
+        <button id="logout" type="button" class="small cabinet-action">Выйти</button>
+      </div>
+      ${awaitingBlock}
+      ${expenseBlock}
+      ${navigation}
+      <div id="cabinet-panel">
+        ${cabTab === "profile" && me.accountType === "master" ? ownProfileHTML(publicProfileId) : ""}
+        <div class="cabinet-content">
+          ${cabTab === "bookings" ? `<div class="cabinet-booking-quick"><a href="#/booking">Забронировать место <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a></div>${upcoming}${loyaltyCard(data.loyalty, "")}` : ""}
+          ${body}
+        </div>
+      </div>
+    </div>`,
   );
 }
 function loyaltyCard(loyalty, accent) {
@@ -1560,13 +1701,15 @@ function mountCabinet() {
   const editPass = $("[data-edit-master-pass]");
   if (editPass) editPass.onclick = editMasterPass;
   if ($("#loyalty-gift")) $("#loyalty-gift").onclick = () => modal(`<h2>20-е посещение — бесплатно</h2><p>После 19 завершённых посещений следующая аренда места бесплатна по выбранному тарифу.</p><p>Расходники и дополнительные услуги оплачиваются отдельно. Отменённые брони не считаются.</p>`);
-  $$("[data-cabtab]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        cabTab = b.dataset.cabtab;
-        render();
-      }),
-  );
+  $$(".cabinet-nav [data-cabtab]").forEach(button => button.onclick = async () => {
+    if (button.dataset.cabtab === cabTab) return;
+    if (($("#profile-about")?.dataset.dirty === "1" || $("#profile-gallery")?.dataset.dirty === "1") &&
+        !confirm("В профиле есть несохранённые изменения. Покинуть редактор?")) return;
+    const restoreFocus = document.activeElement === button;
+    cabTab = button.dataset.cabtab;
+    await render();
+    if (restoreFocus) $('.cabinet-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+  });
   $$("[data-payment-document]").forEach(button=>button.onclick=async()=>{
     const {payment:p, test:remoteTest, mode, provider} = await api("/payments/"+button.dataset.paymentDocument);
     const test = remoteTest || mode === "test";
@@ -2529,10 +2672,13 @@ setInterval(async () => {
   } catch {} finally { pulseBusy = false; }
 }, 15000);
 async function render() {
+  activeBookingWheels?.destroy();
+  activeBookingWheels = null;
   if (!$("#office-view")) return;
   residentInfoCleanup();
   const version = ++routeVersion;
-  const path = (location.hash || "#/masters").replace(/^#\//, "").split("/");
+  const hash = location.hash || "#/masters";
+  const path = hash.replace(/^#\//, "").split("/");
   paintShell();
   try {
     let html,
@@ -2565,10 +2711,20 @@ async function render() {
         break;
       case "booking":
         if (me) me.loyalty = (await api("/bookings")).loyalty;
-        if (draft.city && draft.step === 1)
-          availability = await api(
+        if (draft.city && draft.step === 1) {
+          const result = await api(
             `/availability?date=${draft.date}&duration=${draft.duration}&city=${draft.city}`,
           );
+          if (version !== routeVersion || location.hash !== hash) return;
+          const preferred = draft.hour;
+          availability = result;
+          if (!result.slots.some(slot => slot.hour === preferred && slot.free.length) && (preferred !== null || window.isMobileLayout())) {
+            draft.hour = window.isMobileLayout() ? availableBookingHour(result.slots, preferred) : null;
+            draft.resourceId = null;
+          } else if (draft.resourceId && !result.slots.some(slot => slot.hour === preferred && slot.free.includes(draft.resourceId))) {
+            draft.resourceId = null;
+          }
+        }
         html = bookingPage();
         mount = mountBooking;
         break;

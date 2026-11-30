@@ -33,6 +33,8 @@
       (specialty ? '<span class="master-detail">' + esc(t('master.style')) + ' · ' + esc(specialty) + '</span>' : '');
   }
 
+  var passQrIcon = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h4m0-3v1m-7 5v1m4 0h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></svg>';
+
   function masterPassHTML(master, editable) {
     var username = master.username || (/^[\w-]{1,32}$/.test(master.id) ? master.id : '');
     var label = username ? '@' + username : 'Ссылка на профиль';
@@ -40,10 +42,8 @@
       '<div class="master-pass__profile"><span class="master-pass__label">Tattoo Office Pass</span>' +
       '<a class="master-pass__link" title="Скопировать ссылку на профиль · ' + esc(label) + '" href="' + esc(masterProfilePath(master)) + '">' + esc(label) + '</a></div>' +
       '<div class="master-pass__actions">' +
-      '<button class="master-pass__button" type="button" data-qr-master-pass aria-label="Показать QR-код профиля" title="QR-код профиля">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h4m0-3v1m-7 5v1m4 0h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></svg></button>' +
-      '<button class="master-pass__button" type="button" data-copy-master-pass aria-label="Скопировать ссылку на профиль" title="Скопировать ссылку на профиль">' +
-        passLinkIcon + '</button>' +
+      '<button class="master-pass__button master-pass__share" type="button" data-share-master-pass aria-label="Поделиться профилем" title="Поделиться" aria-haspopup="dialog">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M12 16V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>' +
       (editable ? '<button class="master-pass__button" type="button" data-edit-master-pass aria-label="Изменить юзернейм" title="Изменить юзернейм">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20zM14.5 6l3.5 3.5"/></svg></button>' : '') +
       '</div></div>';
@@ -51,55 +51,98 @@
 
   function mountMasterPass(root, notify) {
     var link = root.querySelector('.master-pass__link');
-    if (!link) return;
-    var copyButton = root.querySelector('[data-copy-master-pass]');
-    async function copyProfileLink(event, control = copyButton, feedback = notify) {
-      if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
-      event?.preventDefault();
+    var share = root.querySelector('[data-share-master-pass]');
+    if (!link || !share) return;
+
+    async function copyProfileLink() {
       try {
         await navigator.clipboard.writeText(link.href);
+        notify('Ссылка на профиль скопирована');
+        global.InterfaceMotion?.confirmCopy(share);
+        return true;
       } catch (_) {
-        feedback('Не удалось скопировать. Скопируйте адрес через меню ссылки.');
-        return;
+        return false;
       }
-      feedback('Ссылка на профиль скопирована');
-      global.InterfaceMotion?.confirmCopy(control);
     }
-    link.onclick = event => copyProfileLink(event);
-    copyButton.onclick = event => copyProfileLink(event);
-    var qrButton = root.querySelector('[data-qr-master-pass]');
-    if (qrButton) qrButton.onclick = async function () {
-      qrButton.disabled = true;
-      try {
-        var { masterPassQR } = await import('./master-pass-qr.js');
-        if (!qrButton.isConnected) return;
-        var dialog = document.getElementById('dialog');
-        var content = document.getElementById('dialog-content');
-        if (dialog.open) return;
-        var image = await masterPassQR(link.href);
-        if (!qrButton.isConnected || dialog.open) return;
-        content.innerHTML = '<section class="master-pass-qr">' +
-          '<h2 id="master-pass-qr-title">Tattoo Office Pass</h2>' +
-          '<div class="master-pass-qr__symbol"><img class="master-pass-qr__code" src="' + esc(image) + '" alt="QR-код ссылки на профиль с логотипом Tattoo Office"></div>' +
-          '<a class="master-pass-qr__link" href="' + esc(link.href) + '" title="Скопировать ссылку на профиль"><span>' + esc(link.textContent) + '</span>' + passLinkIcon + '</a>' +
-          '<p class="master-pass-qr__hint" role="status">Отсканируйте, чтобы открыть профиль</p></section>';
-        var hint = content.querySelector('.master-pass-qr__hint');
-        var modalLink = content.querySelector('.master-pass-qr__link');
-        modalLink.onclick = event => copyProfileLink(event, modalLink, message => { hint.textContent = message; });
-        var previousLabel = dialog.getAttribute('aria-labelledby');
-        dialog.classList.add('master-pass-qr-dialog');
-        dialog.setAttribute('aria-labelledby', 'master-pass-qr-title');
-        dialog.addEventListener('close', function () {
-          dialog.classList.remove('master-pass-qr-dialog');
-          if (previousLabel === null) dialog.removeAttribute('aria-labelledby');
-          else dialog.setAttribute('aria-labelledby', previousLabel);
-        }, { once: true });
-        dialog.showModal();
-      } catch (_) {
-        notify('Не удалось открыть QR-код. Ссылку можно скопировать.');
-      } finally {
-        qrButton.disabled = false;
-      }
+
+    link.onclick = async function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!await copyProfileLink()) notify('Не удалось скопировать. Скопируйте адрес через меню ссылки.');
+    };
+
+    share.onclick = function () {
+      var dialog = document.getElementById('dialog');
+      var content = document.getElementById('dialog-content');
+      if (dialog.open) return;
+      content.innerHTML = '<section class="master-share">' +
+        '<h2 id="master-share-title">Поделиться профилем</h2>' +
+        '<div class="master-share__actions">' +
+        '<button type="button" data-copy-master-pass autofocus>' + passLinkIcon + '<span>Скопировать ссылку</span></button>' +
+        '<button type="button" data-qr-master-pass aria-expanded="false" aria-controls="master-share-qr">' + passQrIcon + '<span>Показать QR</span></button></div>' +
+        '<div id="master-share-qr" hidden><img alt="QR-код профиля с логотипом Tattoo Office"><p>Отсканируйте, чтобы открыть профиль</p></div>' +
+        '<p class="master-share__status" role="status"></p>' +
+        '<input type="url" aria-label="Ссылка на профиль" readonly hidden>' +
+        '<button type="button" class="master-share__cancel">Отмена</button></section>';
+      var sheet = content.firstElementChild;
+      var status = sheet.querySelector('.master-share__status');
+      var urlField = sheet.querySelector('input');
+      var qrButton = sheet.querySelector('[data-qr-master-pass]');
+      var qrPanel = sheet.querySelector('#master-share-qr');
+      var qrImage = qrPanel.querySelector('img');
+      var previousLabel = dialog.getAttribute('aria-labelledby');
+      var lifetime = new AbortController();
+      urlField.value = link.href;
+      function isCurrent() { return dialog.open && sheet.isConnected && !lifetime.signal.aborted; }
+
+      sheet.querySelector('[data-copy-master-pass]').onclick = async function () {
+        var copied = await copyProfileLink();
+        if (!isCurrent()) return;
+        if (copied) dialog.close();
+        else {
+          status.textContent = 'Скопируйте выделенную ссылку.';
+          urlField.hidden = false;
+          urlField.focus();
+          urlField.select();
+        }
+      };
+      qrButton.onclick = async function () {
+        var show = qrPanel.hidden;
+        status.textContent = '';
+        urlField.hidden = true;
+        if (show && !qrImage.getAttribute('src')) {
+          qrButton.disabled = true;
+          status.textContent = 'Загружаем QR-код…';
+          try {
+            var { masterPassQR } = await import('./master-pass-qr.js');
+            var image = await masterPassQR(link.href);
+            if (!isCurrent()) return;
+            qrImage.src = image;
+            status.textContent = '';
+          } catch (_) {
+            if (isCurrent()) status.textContent = 'Не удалось открыть QR-код. Ссылку можно скопировать.';
+            return;
+          } finally {
+            qrButton.disabled = false;
+            if (isCurrent()) qrButton.focus({ preventScroll: true });
+          }
+        }
+        qrPanel.hidden = !show;
+        qrButton.setAttribute('aria-expanded', String(show));
+        qrButton.querySelector('span').textContent = show ? 'Скрыть QR' : 'Показать QR';
+      };
+      sheet.querySelector('.master-share__cancel').onclick = () => dialog.close();
+      global.addEventListener('hashchange', () => { if (isCurrent()) dialog.close(); }, { signal: lifetime.signal });
+      dialog.classList.add('master-share-dialog');
+      dialog.setAttribute('aria-labelledby', 'master-share-title');
+      dialog.addEventListener('close', function () {
+        lifetime.abort();
+        dialog.classList.remove('master-share-dialog');
+        if (previousLabel === null) dialog.removeAttribute('aria-labelledby');
+        else dialog.setAttribute('aria-labelledby', previousLabel);
+        if (share.isConnected) share.focus({ preventScroll: true });
+      }, { once: true });
+      dialog.showModal();
     };
   }
 

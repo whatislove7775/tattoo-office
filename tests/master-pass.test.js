@@ -9,7 +9,7 @@ function setup(writeText) {
   const button = {}, messages = [], confirmations = [];
   const window = { InterfaceMotion: { confirmCopy: target => confirmations.push(target) } };
   const link = { href: 'https://office.test/#/master/OfficeInk' };
-  const elements = { '.master-pass__link': link, '[data-copy-master-pass]': button };
+  const elements = { '.master-pass__link': link, '[data-share-master-pass]': button };
   const root = { querySelector: selector => elements[selector] || null };
   runInNewContext(source, { window, navigator: { clipboard: { writeText } } });
   window.Pages.mountMasterPass(root, message => messages.push(message));
@@ -22,7 +22,9 @@ test('Tattoo Office Pass displays a handle and copies its profile URL', async ()
   const master = { id: 'account-id', username: 'OfficeInk' };
   assert.match(pages.masterPassHTML(master), /href="#\/master\/OfficeInk">@OfficeInk/);
   assert.equal(pages.masterProfilePath({ id: master.id }), '#/master/account-id');
-  await button.onclick();
+  assert.match(pages.masterPassHTML(master), /data-share-master-pass/);
+  const event = { preventDefault() {} };
+  await link.onclick(event);
   assert.equal(copied, 'https://office.test/#/master/OfficeInk');
   assert.equal(messages[0], 'Ссылка на профиль скопирована');
   copied = undefined;
@@ -38,8 +40,8 @@ test('Tattoo Office Pass displays a handle and copies its profile URL', async ()
 });
 
 test('clipboard denial explains how to copy the link', async () => {
-  const { button, messages, confirmations } = setup(async () => { throw Error('denied'); });
-  await button.onclick();
+  const { link, messages, confirmations } = setup(async () => { throw Error('denied'); });
+  await link.onclick({ preventDefault() {} });
   assert.match(messages[0], /Скопируйте адрес через меню ссылки/);
   assert.deepEqual(confirmations, []);
 });
