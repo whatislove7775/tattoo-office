@@ -133,21 +133,26 @@
   window.addEventListener("resize", () => setProgress(progress));
   window.addEventListener("hashchange", reset);
   reset();
-  const dock = document.querySelector(".site-bottom");
-  if (dock) {
+  const footer = document.querySelector(".site-bottom .foot");
+  if (footer) {
     let dockFrame = 0;
     const scheduleDock = () => {
       if (dockFrame) return;
       dockFrame = requestAnimationFrame(() => {
         dockFrame = 0;
-        if (mobileLayout() && document.body.dataset.page === "masters") {
-          const height = dock.offsetHeight + "px";
-          const property = "--mobile-bottom-dock-height";
-          if (document.body.style.getPropertyValue(property) !== height) document.body.style.setProperty(property, height);
+        if (!mobileLayout() || document.body.dataset.page !== "masters") {
+          track.style.removeProperty("--rent-lift");
+          return;
         }
+        const bottom = parseFloat(getComputedStyle(track).bottom) || 0;
+        const lift = Math.max(0, innerHeight - bottom - footer.getBoundingClientRect().top + 12);
+        const offset = lift + "px";
+        if (track.style.getPropertyValue("--rent-lift") !== offset) track.style.setProperty("--rent-lift", offset);
       });
     };
-    new ResizeObserver(scheduleDock).observe(dock);
+    new ResizeObserver(scheduleDock).observe(footer);
+    window.addEventListener("scroll", scheduleDock, { passive: true });
+    window.addEventListener("resize", scheduleDock);
     window.addEventListener("hashchange", scheduleDock);
     scheduleDock();
   }

@@ -15,7 +15,7 @@ try{
     assert.ok(Math.abs(geometry.center-width/2)<1);assert.ok(geometry.left>=0&&geometry.right<=width);
     if(width<=700){
       assert.ok(geometry.sliderTop-geometry.bottom>=13,'Cookie notice must sit above slider');
-      assert(await page.locator('.site-bottom .foot').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1),'Home footer must be on the first mobile screen');
+      assert(await page.locator('.site-bottom .foot').evaluate(el=>el.getBoundingClientRect().top>=innerHeight),'Home footer follows the artist cards');
     }
     for(const theme of ['light','dark']) {
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.waitForTimeout(400);
@@ -39,8 +39,10 @@ try{
   await page.locator('[name=name]').fill('Тестовый Мастер');await page.locator('[name=email]').fill('ui-master@test.invalid');await page.locator('[name=password]').fill('Only-test-password-2026');await page.locator('[name=rules]').check();await page.locator('[name=consent]').check();await page.locator('#auth-form button[type=submit]').click();
   await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-nav').waitFor();await page.locator('[data-cabtab=profile]').click();await page.locator('.own-profile').waitFor();
   await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.scrollTo(0,0));
   const mobilePanel=await page.evaluate(()=>[document.querySelector('#stage'),document.querySelector('#rentSlider'),document.querySelector('.site-bottom .foot')].map((el,i)=>i===0?el.getBoundingClientRect().bottom:el.getBoundingClientRect().top));
-  assert(mobilePanel.every(y=>y>=844-1),'The profile panel fills the first screen before the slider and footer');
+  assert.ok(mobilePanel[0]>=831,'The profile panel fills the first screen up to its lower inset');
+  assert(mobilePanel.slice(1).every(y=>y>=844),'The slider and footer start below the first screen');
   await page.setViewportSize({width:1440,height:1000});
   const ownId=(await (await context.request.get(base+'/api/me')).json()).user.publicProfileId;
   const ownUrl=base+'/#/master/'+ownId;
