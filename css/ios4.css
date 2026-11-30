@@ -7,7 +7,6 @@
   --action-fill: var(--graphite);
   --control-shadow: inset 0 1px #fff, inset 0 -1px #0002, 0 2px 4px #0002;
   --bar-highlight: #fff;
-  --bar-edge: #ececec;
   --glass-shine: rgb(255 255 255 / .96);
   --glass-face: rgb(249 249 249 / .72);
   --glass-lower-glint: rgb(255 255 255 / .88);
@@ -16,6 +15,7 @@
   --glass-side-light: rgb(197 197 197 / .42);
   --glass-side-tone: rgb(172 172 172 / .38);
   --glass-shadow: .12;
+  --glass-blur: blur(10px);
   --field-surface: #fff;
   --field-shadow: inset 0 2px 4px #0002, 0 1px #fff9;
   --ink-3: #646464;
@@ -27,7 +27,6 @@
   --action-fill: var(--silver);
   --control-shadow: inset 0 1px #fff4, inset 0 -1px #0006, 0 2px 4px #0006;
   --bar-highlight: #383838;
-  --bar-edge: #282828;
   --glass-shine: rgb(56 56 56 / .94);
   --glass-face: rgb(34 34 34 / .76);
   --glass-lower-glint: rgb(47 47 47 / .84);
@@ -41,7 +40,6 @@
   --ink-3: #b4b4b4;
   --focus-edge: #a3a3a3;
 }
-.bar-highlight { stop-color: var(--bar-highlight); }
 .header-glass-shine { stop-color: var(--glass-shine); }
 .header-glass-face { stop-color: var(--glass-face); }
 .header-glass-lower-glint { stop-color: var(--glass-lower-glint); }
@@ -49,33 +47,36 @@
 .header-rim-reflection { stop-color: var(--glass-rim-reflection); }
 .header-side-light { stop-color: var(--glass-side-light); }
 .header-side-tone { stop-color: var(--glass-side-tone); }
-.menu-surface { stop-color: var(--panel-2); }
-.header__surface { fill: url(#barFinish); stroke: none; }
-#headerShapePath { fill: inherit; stroke: inherit; stroke-width: inherit; }
-.header__bevel {
+.header__surface, .menu__surface { fill: url(#barFinish); stroke: none; }
+#headerShapePath, #menuShapePath { fill: inherit; stroke: inherit; stroke-width: inherit; }
+.header__bevel, .menu__bevel {
   fill: none;
   stroke: url(#headerBevel);
   stroke-width: 3;
-  clip-path: url(#headerGlassClip);
 }
-.header__depth {
+.header__bevel { clip-path: url(#headerGlassClip); }
+.menu__bevel { clip-path: url(#menuGlassClip); }
+.header__depth, .menu__depth {
   fill: url(#headerSide);
   stroke: none;
   transform: translateY(4px);
 }
-#menuShapePath { fill: url(#menuFinish); }
-.header__glass {
+.header__glass, .menu__glass {
   position: absolute;
   inset: 0;
-  clip-path: url(#headerGlassClip);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
-#headerShadowPath { filter: url(#headerShadowFilter); }
+.header__glass { clip-path: url(#headerGlassClip); }
+.menu__glass { clip-path: url(#menuGlassClip); }
+#menu > .menu__shape { filter: none; pointer-events: none; }
+.menu__shadow { fill: var(--panel); stroke: none; }
+#headerShadowPath, .menu__shadow { filter: url(#headerShadowFilter); }
 #headerShadowFilter feDropShadow { flood-opacity: var(--glass-shadow); }
 @media (max-width: 700px) {
   .header__glass { height: var(--mobile-brand-height); }
-  .header__depth { transform: translateY(3px); }
+  .header__depth, .menu__depth { transform: translateY(3px); }
   .header::before { background: linear-gradient(var(--browser-canvas) calc(100% - 24px), transparent); }
 }
 
@@ -85,9 +86,14 @@
   box-shadow: var(--control-shadow);
 }
 .site-bottom .foot {
-  background: linear-gradient(var(--panel-2), var(--bar-edge));
-  box-shadow: inset 0 1px var(--bar-highlight), 0 2px 6px #0002;
+  background: linear-gradient(var(--glass-shine) 23%, var(--glass-face) 75%, var(--glass-lower-glint));
+  border-color: var(--glass-rim-reflection);
+  box-shadow: inset 0 1px var(--glass-rim-light), inset 0 -1px 1px var(--glass-rim-reflection),
+    0 3px 2px -1px var(--glass-side-tone), 0 7px 16px rgb(0 0 0 / var(--glass-shadow));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
+.site-bottom .foot::before { display: none; }
 .brand__controls .theme__track {
   background: var(--graphite);
   box-shadow: inset 0 1px 3px #0009, 0 1px #fff5;
@@ -147,8 +153,9 @@
 }
 @media (forced-colors: active) {
   :root, :root[data-theme="dark"] { --focus-edge: Highlight; }
-  .header__surface, #menuShapePath { fill: Canvas; }
-  .header__bevel, .header__depth { display: none; }
+  .header__surface, .menu__surface { fill: Canvas; }
+  .header__bevel, .header__depth, .menu__bevel, .menu__depth, .menu__shadow { display: none; }
+  .site-bottom .foot { background: Canvas; border-color: CanvasText; box-shadow: none; }
   .site-bottom .rent-slider__thumb, .brand__controls .theme__knob { outline: 1px solid ButtonText; }
 }
 
