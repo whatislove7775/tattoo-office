@@ -883,7 +883,10 @@ function bookingPage() {
   }
   return win(
     "Rent a workspace",
-    `${testNote()}<ol class="steps">${steps.map((x, i) => `<li${i === draft.step ? ' class="active" aria-current="step"' : ""}><b>${i + 1}</b>${x}</li>`).join("")}</ol><div class="booking-grid${draft.step === 3 ? " booking-grid--review" : ""}"><div>${body}</div>${draft.step === 3 ? "" : receipt()}</div><div class="form-actions"><button class="back-btn" id="booking-back">${draft.step ? "← Назад" : "← Город"}</button><button class="chrome" id="booking-next" ${draft.step === 3 && !me ? "disabled" : ""}>${draft.step === 3 ? "Подтвердить" : "Далее"} →</button></div><p id="booking-error" class="form-error" role="alert"></p>`,
+    `${testNote()}<ol class="steps">${steps.map((x, i) => `<li${i === draft.step ? ' class="active" aria-current="step"' : ""}><b>${i + 1}</b>${x}</li>`).join("")}</ol><div class="booking-grid${draft.step === 3 ? " booking-grid--review" : ""}"><div>${body}</div>${draft.step === 3 ? "" : receipt()}</div><div class="booking-actions">
+      <button type="button" class="booking-action" id="booking-back"><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron-left"/></svg><span>${draft.step ? "Назад" : "Город"}</span></button>
+      <button type="button" class="booking-action booking-action--primary" id="booking-next" ${draft.step === 3 && !me ? "disabled" : ""}><span>${draft.step === 3 ? "Подтвердить" : "Далее"}</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron-right"/></svg></button>
+    </div><p id="booking-error" class="form-error" role="alert"></p>`,
   );
 }
 function mountBookingTimeStep() {
@@ -891,7 +894,7 @@ function mountBookingTimeStep() {
   const desktop = $("#booking-time-desktop"), workspaces = $("#booking-workspaces");
   const waitlist = $("#booking-waitlist"), status = $("[data-wheel-status]", root);
   const next = $("#booking-next");
-  let pendingDuration = null, request = 0;
+  let pendingDuration = null, requestedHour = draft.hour, request = 0;
   const isCurrent = () => root.isConnected && activeBookingWheels === wheels;
 
   function paintSelection() {
@@ -910,7 +913,9 @@ function mountBookingTimeStep() {
   }
 
   function selectHour(hour) {
-    if (!isCurrent() || pendingDuration !== null || hour === draft.hour || !availability.slots.some(item => item.hour === hour && item.free.length)) return;
+    if (!isCurrent() || !availability.slots.some(item => item.hour === hour && item.free.length)) return;
+    requestedHour = hour;
+    if (pendingDuration !== null || hour === draft.hour) return;
     draft.hour = hour;
     draft.resourceId = null;
     $("#booking-error").textContent = "";
@@ -930,11 +935,11 @@ function mountBookingTimeStep() {
     try {
       const result = await api("/availability?" + new URLSearchParams({ date: draft.date, duration, city: draft.city }));
       if (token !== request || !isCurrent()) return;
-      const hour = availableBookingHour(result.slots, draft.hour);
+      const hour = availableBookingHour(result.slots, requestedHour);
       const slot = result.slots.find(item => item.hour === hour);
       if (hour !== draft.hour || !slot?.free.includes(draft.resourceId)) draft.resourceId = null;
       draft.duration = duration;
-      draft.hour = hour;
+      draft.hour = requestedHour = hour;
       availability = result;
       wheels.setSlots(result.slots, hour);
       desktop.innerHTML = bookingTimePicker();
@@ -942,6 +947,7 @@ function mountBookingTimeStep() {
       paintSelection();
     } catch (error) {
       if (token !== request || !isCurrent()) return;
+      requestedHour = draft.hour;
       wheels.setDuration(draft.duration);
       wheels.setHour(availableBookingHour(availability.slots, draft.hour));
       status.textContent = "Не удалось обновить свободное время.";

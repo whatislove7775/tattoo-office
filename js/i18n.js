@@ -45,9 +45,9 @@
       /* --- мастера --- */
       'masters.title': 'Masters',
       'masters.hint': 'нажмите на карточку, чтобы открыть профиль мастера',
-      'master.portfolio': 'portfolio',
-      'master.drafts': 'drafts',
-      'master.about': 'о себе',
+      'master.portfolio': 'Работы',
+      'master.drafts': 'Эскизы',
+      'master.about': 'О себе',
       'master.aboutEmpty': 'В этом разделе пока нет публикаций.',
       'master.aboutError': 'Не удалось загрузить раздел. Попробуйте ещё раз.',
       'master.status': 'Статус',

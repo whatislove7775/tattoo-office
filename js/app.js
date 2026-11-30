@@ -7,6 +7,15 @@
   var mobileLayoutQuery = global.matchMedia("(max-width:700px)");
   global.isMobileLayout = function () { return mobileLayoutQuery.matches; };
 
+  // Keep the focus indicator for keyboard navigation when a rerender restores focus.
+  var root = document.documentElement;
+  document.addEventListener("pointerdown", function () {
+    root.setAttribute("data-pointer-input", "");
+  }, true);
+  document.addEventListener("keydown", function (event) {
+    if (!event.metaKey && !event.ctrlKey && !event.altKey) root.removeAttribute("data-pointer-input");
+  }, true);
+
   var t = global.t;
   var esc = function (s) {
     return global.Pages.esc(s);
@@ -380,7 +389,8 @@
     var brand = document.querySelector("#siteHeader .brand");
     var notch = Math.min(w - r * 2, brand.offsetLeft - rect.left - 12);
     var depth = Math.max(r * 2, brand.offsetHeight + 12 - top);
-    element.style.setProperty("--mobile-panel-notch-depth", depth + "px");
+    var depthProperty = "--mobile-panel-notch-depth";
+    if (element.style.getPropertyValue(depthProperty) !== depth + "px") element.style.setProperty(depthProperty, depth + "px");
     var bottom = joined ? `V${h} H0 V${r}` : `V${h-r} Q${w},${h} ${w-r},${h} H${r} Q0,${h} 0,${h-r} V${r}`;
     return `M${r},0 H${notch-r} Q${notch},0 ${notch},${r} V${depth-r} Q${notch},${depth} ${notch+r},${depth} H${w-r} Q${w},${depth} ${w},${depth+r} ${bottom} Q0,0 ${r},0 Z`;
   }

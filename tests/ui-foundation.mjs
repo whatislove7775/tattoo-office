@@ -13,7 +13,10 @@ try{
     const cookie=page.locator('#cookieNotice');await cookie.waitFor({state:'visible'});
     const geometry=await cookie.evaluate(el=>{const r=el.getBoundingClientRect(),slider=document.querySelector('#rentSlider').getBoundingClientRect();return {center:r.x+r.width/2,left:r.left,right:r.right,bottom:r.bottom,sliderTop:slider.top};});
     assert.ok(Math.abs(geometry.center-width/2)<1);assert.ok(geometry.left>=0&&geometry.right<=width);
-    if(width<=700)assert.ok(geometry.sliderTop-geometry.bottom>=13,'Cookie notice must sit above slider');
+    if(width<=700){
+      assert.ok(geometry.sliderTop-geometry.bottom>=13,'Cookie notice must sit above slider');
+      assert(await page.locator('.site-bottom .foot').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+1),'Home footer must be on the first mobile screen');
+    }
     for(const theme of ['light','dark']) {
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.waitForTimeout(400);
       const textColor=await page.locator('#cookieNotice a').evaluate(a=>getComputedStyle(a).color);assert.equal(textColor,theme==='light'?'rgb(23, 23, 23)':'rgb(243, 243, 243)');
@@ -35,13 +38,25 @@ try{
   assert.match(await page.locator('#auth-form button[type=submit]').innerText(),/Создать Tattoo Office Pass/);
   await page.locator('[name=name]').fill('Тестовый Мастер');await page.locator('[name=email]').fill('ui-master@test.invalid');await page.locator('[name=password]').fill('Only-test-password-2026');await page.locator('[name=rules]').check();await page.locator('[name=consent]').check();await page.locator('#auth-form button[type=submit]').click();
   await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-nav').waitFor();await page.locator('[data-cabtab=profile]').click();await page.locator('.own-profile').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  const mobilePanel=await page.evaluate(()=>[document.querySelector('#stage'),document.querySelector('#rentSlider'),document.querySelector('.site-bottom .foot')].map((el,i)=>i===0?el.getBoundingClientRect().bottom:el.getBoundingClientRect().top));
+  assert(mobilePanel.every(y=>y>=844-1),'The profile panel fills the first screen before the slider and footer');
+  await page.setViewportSize({width:1440,height:1000});
   const ownId=(await (await context.request.get(base+'/api/me')).json()).user.publicProfileId;
   const ownUrl=base+'/#/master/'+ownId;
   assert.equal(await page.locator('[data-profile-page-link]').getAttribute('href'),'#/master/'+ownId);
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
   await page.locator('[data-share-master-pass]').click();await page.locator('[data-qr-master-pass]').click();await page.locator('#master-share-qr img').waitFor();await page.locator('[data-copy-master-pass]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),ownUrl);
   const [ownPreview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:/Открыть публичную страницу/}).click()]);
-  await ownPreview.locator('.master__name').waitFor();assert.match(await ownPreview.locator('.master__name').innerText(),/Тестовый Мастер/);await ownPreview.close();
+  await ownPreview.locator('.master__name').waitFor();
+  const publicTabs=ownPreview.locator('.section-head .tabs [data-tab]');
+  assert.deepEqual((await publicTabs.allInnerTexts()).map(s=>s.replace(/\s+/g,' ')),['Работы','Эскизы','О себе']);
+  const publicDraft=ownPreview.locator('.section-head .tabs [data-tab=drafts]');
+  await publicDraft.click();await publicDraft.focus();
+  assert.equal(await publicDraft.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pointer selection has no focus outline');
+  await ownPreview.keyboard.press('Tab');await publicDraft.focus();
+  assert.equal(await publicDraft.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Keyboard focus has a visible outline');
+  assert.match(await ownPreview.locator('.master__name').innerText(),/Тестовый Мастер/);await ownPreview.close();
   assert.equal(await page.locator('.cabinet-nav, .cabinet-person, #profile-form').count(),0,'Profile is a separate screen with one identity');
   await page.getByRole('button',{name:'Редактировать',exact:true}).click();
   await page.getByRole('dialog',{name:'Редактировать профиль'}).waitFor();
@@ -196,7 +211,7 @@ try{
   await page.locator('[data-copy-value="new-tg-master@test.invalid"]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'new-tg-master@test.invalid');
   await page.locator('[data-copy-value="Новый мастер Telegram"]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Новый мастер Telegram');
   assert.equal(await page.locator(`[data-delete-user="${createdMaster.id}"]`).count(),0,'Masters are deleted only from the archive');
-  await page.locator(`select[data-master-status="${createdMaster.id}"]`).selectOption('archive',{force:true});await page.locator('#archive-yes').click();await page.locator('.admin-content select[name=masterKind]').selectOption('archive',{force:true});await page.locator(`[data-delete-user="${createdMaster.id}"]`).waitFor();
+  await page.locator(`select[data-master-status="${createdMaster.id}"]`).selectOption('archive',{force:true});await page.locator('#archive-yes').click();await page.locator('#dialog').waitFor({state:'hidden'});await page.locator('.admin-content select[name=masterKind]').selectOption('archive',{force:true});await page.locator(`[data-delete-user="${createdMaster.id}"]`).waitFor();
   await page.locator(`[data-delete-user="${createdMaster.id}"]`).click();await page.locator('#cancel-delete-user').click();assert.equal(await page.locator(`[data-delete-user="${createdMaster.id}"]`).count(),1);
   await page.locator(`[data-delete-user="${createdMaster.id}"]`).click();await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/admin/users/'+createdMaster.id)&&r.request().method()==='DELETE'),page.locator('#confirm-delete-user').click()]);await page.locator('#dialog').waitFor({state:'hidden'});await page.waitForFunction(id=>!document.querySelector(`[data-delete-user="${id}"]`),createdMaster.id);
   await page.setViewportSize({width:390,height:844});await page.locator('.who').evaluate(el=>el.click());await page.locator('.admin-profile__top').waitFor();

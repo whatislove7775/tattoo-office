@@ -31,25 +31,35 @@ function mountWheel(wheel, onSelect) {
   let timer, frame;
   const rows = () => [...wheel.querySelectorAll("button")];
   const selected = () => wheel.querySelector('[aria-pressed="true"]');
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+
   function center(button) {
-    if (button?.offsetHeight) wheel.scrollTop = button.offsetHeight * rows().indexOf(button);
+    if (!button?.offsetHeight) return;
+    const target = button.offsetHeight * rows().indexOf(button);
+    if (Math.abs(wheel.scrollTop - target) >= 1) wheel.scrollTop = target;
   }
-  function setValue(value, scroll = true) {
+  function setValue(value, restoreFocus = wheel.contains(document.activeElement)) {
     clearTimeout(timer);
+    let active;
     for (const button of rows()) {
-      const active = Number(button.dataset.value) === value;
-      button.setAttribute("aria-pressed", String(active));
-      button.tabIndex = active ? 0 : -1;
-      if (active && scroll) center(button);
+      const match = Number(button.dataset.value) === value;
+      button.setAttribute("aria-pressed", String(match));
+      button.tabIndex = match ? 0 : -1;
+      if (match) active = button;
     }
+    center(active);
+    if (restoreFocus && active) active.focus({ preventScroll: true });
+    queueCurve();
   }
-  function choose(button, focus = false) {
+  function choose(button, explicit = false) {
     if (!button?.offsetHeight) return;
     const changed = button !== selected();
     const value = Number(button.dataset.value);
-    setValue(value);
-    if (focus) button.focus({ preventScroll: true });
-    if (changed || focus) onSelect(value);
+    if (changed || explicit) {
+      setValue(value);
+      onSelect(value);
+    }
   }
   function settle() {
     clearTimeout(timer);
@@ -63,34 +73,38 @@ function mountWheel(wheel, onSelect) {
     const centerIndex = wheel.scrollTop / height;
     for (const [index, button] of buttons.entries()) {
       const distance = Math.min(2.4, Math.abs(index - centerIndex));
-      button.style.setProperty("--wheel-curve", 1 - distance * distance * .055);
-      button.style.setProperty("--wheel-opacity", 1 - distance * .1);
+      button.style.setProperty("--wheel-curve", 1 - distance * distance * .035);
+      button.style.setProperty("--wheel-opacity", 1 - distance * .10);
     }
   }
   function queueCurve() {
     if (frame == null) frame = requestAnimationFrame(paintCurve);
   }
+  const nativeScrollEnd = "onscrollend" in wheel;
   wheel.addEventListener("scroll", () => {
     queueCurve();
-    clearTimeout(timer);
-    timer = setTimeout(settle, 150);
-  }, { passive: true });
+    if (!nativeScrollEnd) {
+      clearTimeout(timer);
+      timer = setTimeout(settle, 190);
+    }
+  }, { ...options, passive: true });
+  wheel.addEventListener("scrollend", settle, options);
   wheel.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (button && wheel.contains(button)) choose(button, true);
-  });
+  }, options);
   wheel.addEventListener("keydown", event => {
     if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
     const buttons = rows(), index = Math.max(0, buttons.indexOf(selected()));
     const to = { Home: 0, End: buttons.length - 1, ArrowUp: index - 1, ArrowDown: index + 1 }[event.key];
     event.preventDefault();
     choose(buttons[Math.max(0, Math.min(to, buttons.length - 1))], true);
-  });
+  }, options);
   return {
     setValue,
     settle,
     align() { center(selected()); queueCurve(); },
-    stop() { clearTimeout(timer); cancelAnimationFrame(frame); },
+    stop() { listeners.abort(); clearTimeout(timer); cancelAnimationFrame(frame); },
   };
 }
 
@@ -100,16 +114,16 @@ export function mountBookingWheels(root, { onHour, onDuration }) {
   const align = () => { hourWheel.align(); durationWheel.align(); };
   // The desktop list and mobile wheels can switch at the existing layout breakpoint.
   const observer = new ResizeObserver(align);
-  observer.observe(root);
+  observer.observe(hours);
   align();
   return {
     destroy() { observer.disconnect(); hourWheel.stop(); durationWheel.stop(); },
     setHour: hourWheel.setValue,
     setDuration: durationWheel.setValue,
     setSlots(slots, hour) {
+      const restoreFocus = hours.contains(document.activeElement);
       hours.innerHTML = wheelRows(hourOptions(slots), hour);
-      hourWheel.setValue(hour);
-      hourWheel.align();
+      hourWheel.setValue(hour, restoreFocus);
     },
     settle() { durationWheel.settle(); hourWheel.settle(); },
   };
