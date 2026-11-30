@@ -56,7 +56,7 @@
       page: "office",
       keys: ["mode", "role"],
     },
-    { rx: /^#\/cabinet$/, page: "office" },
+    { rx: /^#\/cabinet(?:\/profile(?:\/settings)?)?$/, page: "office" },
     { rx: /^#\/legal\/([a-z-]+)$/, page: "office", keys: ["doc"] },
     { rx: /^#\/about$/, page: "office", fixed: { doc: "about" } },
     { rx: /^#\/club$/, page: "office" },

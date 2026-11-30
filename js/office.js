@@ -1130,7 +1130,7 @@ function expenseLines(items) {
 }
 async function paymentPage(id) {
   const { payment: p, provider, testPaymentAvailable, test } = await api("/payments/" + id);
-  let actions = '<a class="chrome" href="#/cabinet">В личный кабинет →</a>';
+  let actions = "";
   if (p.status === "pending") {
     if (provider === "cash") {
       actions = '<p class="note-paper">Расчёт наличными в студии. Администратор отметит оплату после получения денег.</p>';
@@ -1150,8 +1150,9 @@ async function paymentPage(id) {
     : p.kind === "final" && paidBooking(p) ? `<p class="small muted">Доступ к рабочему месту · ${p.tariff} ч</p>` : "";
   return win(
     "Оплата",
-    `<div class="payment-sheet"><div class="payment-sheet__header"><span class="eyebrow">Платёж № ${p.id.slice(0, 8)}</span><span class="payment-status">${paymentStatus(p)}</span></div>
-    <div class="payment-sheet__summary"><h2>${money(p.amount)}</h2><p>${paymentLabels[p.kind]}</p></div>
+    `<div class="payment-sheet">
+      <div class="payment-sheet__header"><a class="payment-back" href="#/cabinet">В кабинет</a><span class="payment-status">${paymentStatus(p)}</span></div>
+      <div class="payment-sheet__summary"><span class="eyebrow">Платёж № ${p.id.slice(0, 8)}</span><h2>${money(p.amount)}</h2><p>${paymentLabels[p.kind]}</p></div>
     <dl class="payment-booking"><div><dt>Студия</dt><dd>${esc(CITY_LABELS[p.city] || p.city)} · ${esc(p.resource_name)}</dd></div><div><dt>Сеанс</dt><dd>${dateLabel(p.starts_at)} · ${timeLabel(p.starts_at)}—${timeLabel(p.ends_at)} (МСК)</dd></div></dl>
     ${p.kind === "hold" ? `<p>500 ₽ временно блокируются на карте. За сеанс вы заплатите отдельно в конце. ${holdTermsLink}</p>` : ""}${p.kind === "booking_fee" ? `<p>Оплата закрепляет выбранное время. Доступ к месту оплачивается отдельно в конце сеанса. ${bookingTermsLink}</p>` : ""}${breakdown}${expenseLines(items)}
     <div class="payment-sheet__actions">${actions}${
@@ -1164,7 +1165,6 @@ async function paymentPage(id) {
           )}<button class="chrome" id="upgrade-invoice" data-booking="${p.booking_id}">Пересчитать счёт</button></div>`
         : ""
     }</div>${["deposit","hold","booking_fee"].includes(p.kind) && p.status === "pending" ? `<p class="payment-sheet__note small muted">${p.expires_at ? "Резерв до " + timeLabel(p.expires_at) + " (МСК)." : "Место удерживается 15 минут с момента создания записи."}</p>` : ""}</div>`,
-    "cabinet",
   );
 }
 
@@ -1257,54 +1257,105 @@ async function rankingPage() {
   }
   return {html,mount};
 }
-// Форма личного дела мастера: во вкладке «Личное дело» и в окне «Редактировать профиль».
 function profileFormHTML() {
-  return `<form id="profile-form"><div class="profile-avatar-picker file-upload-zone"><span class="profile-avatar-preview"><img src="${esc(accountAvatar())}" alt="Ваш аватар"></span><span class="file-upload-copy"><b>Фотография профиля</b><small>Нажмите кнопку или перетащите фото · JPG, PNG, WebP до 5 МБ</small><span id="avatar-upload-status" class="file-upload-status" role="status" aria-live="polite">${me.profile.avatar?'Фото загружено':''}</span></span><button class="chrome" type="button" id="avatar-choose">${me.profile.avatar?'Заменить фото':'Выбрать фото'}</button><input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" hidden><input type="hidden" name="avatar" value="${esc(me.profile.avatar || "")}"></div><div class="form-grid">${field("name", "Имя", me.name, "text", 'required maxlength="100"')}${select("city", "Город", [["Москва", "Москва"], ["СПБ", "СПБ"]], me.profile.city || "Москва")}${field("birthDate", "Дата рождения", me.profile.birthDate||"", "date", 'data-styled="true" autocomplete="bday" max="'+today()+'"')}${field("experience", "Стаж", me.profile.experience||"", "text", 'maxlength="80" placeholder="Например, 5 лет"')}${field("specialty", "Ваш стиль", me.profile.specialty || "")}${field("status", "Статус на сегодня", me.profile.status || "", "text", 'placeholder="Сочная милфа 300 м от вас"')}<div class="wide">${textarea("bio", "Краткое описание профиля", me.profile.bio || "")}</div></div><label class="check ranking-visibility"><input type="checkbox" name="rankingVisible" ${me.profile.rankingVisible !== false ? "checked" : ""}><span>Показывать меня в рейтинге мастеров</span></label><button class="chrome" type="submit">Сохранить личное дело</button></form>`;
-}
-// Возраст по дате рождения — как на публичной странице мастера.
-function ownAge(birthDate) {
-  if (!birthDate) return "";
-  const b = new Date(birthDate + "T12:00:00"), n = new Date();
-  let age = n.getFullYear() - b.getFullYear();
-  if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) age--;
-  if (!(age > 0 && age < 120)) return "";
-  return age + " " + ({ one: "год", few: "года", many: "лет", other: "лет" }[new Intl.PluralRules("ru").select(age)]);
-}
-// Профиль мастера в кабинете — та же вёрстка, что на публичной странице и в карточке на главной, но с редактированием.
-function ownProfileHTML(publicProfileId) {
-  const dm = (window.DATA.masters || []).find((m) => m.id === publicProfileId) || {};
-  const p = me.profile || {}, resident = me.role === "resident", photo = p.avatar || dm.photo || window.DATA.defaultAvatar;
-  const age = ownAge(p.birthDate), pick = (v) => (typeof v === "object" ? v?.ru || "" : v || "");
-  const booking = pick(dm.bookingLink) || dm.bookingLink || "";
-  const pass = { id: publicProfileId, username: me.username || dm.username };
-  const hasFacts = Boolean(p.city || age || p.experience);
-  const missingAction = !hasFacts || !p.bio
-    ? `<button type="button" class="own-empty" data-own-edit="${hasFacts ? "bio" : "facts"}"><span aria-hidden="true">+</span> ${hasFacts ? "Добавить описание" : p.bio ? "Добавить сведения" : "Заполнить профиль"}</button>`
-    : "";
-  const pane = profileTab === "about"
-    ? '<div id="profile-about"><p class="small muted" role="status">Загрузка раздела…</p></div>'
-    : `<section id="profile-gallery" class="profile-gallery profile-gallery--tab"><h3>${profileTab === "drafts" ? "Эскизы" : "Работы"}</h3><p class="small muted" role="status">Загрузка фотографий…</p></section>`;
-  return `<section class="cabinet-public-profile own-profile" aria-label="Ваш публичный профиль">
-    <div class="own-profile__bar">
-      <span class="eyebrow">ВАШ ПРОФИЛЬ · ТАК ЕГО ВИДЯТ ВСЕ</span>
-      <div class="own-profile__actions">
-        <a class="own-profile__view" href="${esc(window.Pages.masterProfilePath(pass))}" target="_blank" rel="noopener noreferrer">Посмотреть профиль <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a>
-        <button type="button" class="own-profile__edit" data-own-edit="all"><svg class="ui-icon" aria-hidden="true"><use href="#ui-edit"/></svg>Редактировать</button>
+  const profile = me.profile || {};
+  const master = me.accountType === "master";
+  const cities = [["Москва", "Москва"], ["СПБ", "Санкт-Петербург"]];
+  if (!profile.city) cities.unshift(["", "Выбрать город"]);
+  return `<form id="profile-form" class="profile-form">
+    <div class="profile-avatar-picker file-upload-zone">
+      <span class="profile-avatar-preview"><img src="${esc(accountAvatar())}" alt=""></span>
+      <div class="profile-avatar-picker__copy"><button class="chrome" type="button" id="avatar-choose">${profile.avatar ? "Заменить фото" : "Выбрать фото"}</button>
+        <small>JPG, PNG или WebP до 5 МБ</small>
+        <span id="avatar-upload-status" class="file-upload-status" role="status"></span>
       </div>
+      <input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <input type="hidden" name="avatar" value="${esc(profile.avatar || "")}">
     </div>
-    <div class="master own-profile__master"><div class="master-profile">
-      <button type="button" class="own-photo" data-own-edit="photo" aria-label="Изменить фото"><img class="master__photo" src="${esc(photo)}" alt="${esc(me.name)}"><span class="own-photo__hint">Изменить фото</span></button>
-      <div class="master-profile__copy">
-        <div class="master-profile__identity"><div class="master__name"><span>${esc(me.name)}${resident ? '<button type="button" class="resident-info-trigger" aria-label="Tattoo Office Club member" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : ""}</span></div>
-          ${window.Pages.masterPassHTML(pass, true)}
+    <div class="form-grid">
+      ${field("name", "Имя", me.name, "text", 'required maxlength="100" autocomplete="name"')}
+      ${master ? `${select("city", "Город", cities, profile.city || "")}
+        ${field("birthDate", "Дата рождения", profile.birthDate || "", "date", 'data-styled="true" autocomplete="bday" max="' + today() + '"')}
+        ${field("experience", "Стаж", profile.experience || "", "text", 'maxlength="80" placeholder="Например, 5 лет"')}
+        ${field("specialty", "Стиль", profile.specialty || "", "text", 'maxlength="100"')}
+        ${field("status", "Статус", profile.status || "", "text", 'maxlength="100"')}
+        <label class="field wide"><span>Краткое описание</span><textarea name="bio" maxlength="1000">${esc(profile.bio || "")}</textarea></label>` : ""}
+    </div>
+    <div class="profile-form__actions"><button class="chrome" type="submit">Сохранить</button></div>
+  </form>`;
+}
+
+const profileSections = [["portfolio", "Работы"], ["drafts", "Эскизы"], ["about", "О себе"]];
+function profileContentHTML() {
+  return profileTab === "about"
+    ? '<div id="profile-about"><p class="small muted" role="status">Загружаем раздел…</p></div>'
+    : '<section id="profile-gallery" class="profile-gallery profile-gallery--tab"><p class="small muted" role="status">Загружаем фотографии…</p></section>';
+}
+
+function ownProfileCardHTML() {
+  const master = me.accountType === "master", profile = me.profile || {};
+  const id = me.publicProfileId || me.id;
+  const username = me.username || window.DATA.masters.find(item => item.id === id)?.username;
+  const path = window.Pages.masterProfilePath({ id, username });
+  return `<div class="own-profile__card">
+      <div class="own-profile__identity">
+        <img class="own-profile__avatar" src="${esc(accountAvatar())}" alt="" width="68" height="68">
+        <div class="own-profile__person">
+          <h2>${esc(me.name)}${me.role === "resident" ? '<button type="button" class="resident-info-trigger" aria-label="Tattoo Office Club member" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : ""}</h2>
+          ${master ? `<p>${username ? "@" + esc(username) : "Tattoo Office Pass"}${profile.city ? " · " + esc(profile.city === "СПБ" ? "Санкт-Петербург" : profile.city) : ""}</p>` : ""}
         </div>
-        <div class="master-profile__facts">${p.city ? `<span class="master__city">${esc(p.city)}</span>` : ""}${age ? `<span class="master__age">${esc(age)}</span>` : ""}${p.experience ? `<span class="master__exp">Стаж ${esc(p.experience)}</span>` : ""}${window.Pages.profileDetails(p.status, p.specialty)}</div>
-        <div class="master__bio">${p.bio ? `<p>${esc(p.bio)}</p>` : ""}${missingAction}</div>
-        ${resident ? `<p class="master-profile__action">${booking ? `<a class="btn btn--primary" href="${esc(booking)}" target="_blank" rel="noopener noreferrer">Записаться</a>` : '<button class="btn btn--primary" type="button" disabled>Записаться</button><small class="muted">Контакт для записи добавит администратор</small>'}</p>` : ""}
-      </div></div>
-      <div class="own-profile__works"><div class="own-profile__tabs" role="tablist" aria-label="Разделы профиля">${[["portfolio", "Работы"], ["drafts", "Эскизы"], ["about", "О себе"]].map(([v, l]) => `<button type="button" role="tab" class="tab" data-ptab="${v}" aria-selected="${profileTab === v}"><span class="pin"></span><span class="tab__label">${l}</span></button>`).join("")}</div>
-      <div class="own-profile__pane">${pane}</div></div>
-    </div></section>`;
+
+      </div>
+      <div class="own-profile__actions">
+        <button type="button" class="own-profile__edit" data-own-edit aria-haspopup="dialog">Редактировать</button>
+        ${master ? `<a class="own-profile__view" href="${esc(path)}" data-profile-page-link target="_blank" rel="noopener noreferrer" aria-label="Открыть публичную страницу">Страница <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a>
+          ${window.Pages.masterShareButtonHTML()}` : ""}
+        ${master ? '<a class="own-profile__settings" href="#/cabinet/profile/settings" data-profile-leave aria-label="Настройки профиля" title="Настройки профиля"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m7-14v14m7-14v14"/><path d="M3 9h4m3 6h4m3-6h4" stroke-width="3"/></svg></a>' : ""}
+      </div>
+    </div>`;
+}
+
+function ownProfileHTML() {
+  return `<section class="own-profile" aria-label="Ваш профиль">
+    ${ownProfileCardHTML()}
+    ${me.accountType === "master" ? `<div class="own-profile__tabs" role="tablist" aria-label="Публичная страница">${profileSections.map(([value, title]) => `<button type="button" id="profile-tab-${value}" role="tab" data-ptab="${value}" aria-controls="profile-pane" aria-selected="${profileTab === value}" tabindex="${profileTab === value ? 0 : -1}"><span class="pin" aria-hidden="true"></span>${title}</button>`).join("")}</div>
+    <div class="own-profile__pane" id="profile-pane" role="tabpanel" aria-labelledby="profile-tab-${profileTab}">${profileContentHTML()}</div>` : ""}
+  </section>`;
+}
+
+function profileSettingsHTML(personalPoints) {
+  const master = me.accountType === "master";
+  const disclosure = '<svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron-right"/></svg>';
+  const telegram = me.telegramLinked
+    ? '<li class="profile-settings__static"><span>Telegram</span><small>Подключён</small></li>'
+    : pub.telegramEnabled
+      ? `<li><a href="/api/auth/telegram"><span>Подключить Telegram</span>${disclosure}</a></li>`
+      : '';
+  return `<div class="profile-settings">
+    ${master ? `<section>
+      <h2>Публичная страница</h2>
+      <ul>
+        <li><button type="button" data-edit-master-pass aria-haspopup="dialog"><span>Адрес профиля${me.username ? `<small>@${esc(me.username)}</small>` : ""}</span>${disclosure}</button></li>
+        <li><label class="profile-settings__visibility"><span>Показывать в рейтинге</span><input type="checkbox" role="switch" id="profile-ranking-visible" ${me.profile?.rankingVisible !== false ? "checked" : ""}><span class="profile-settings__track" aria-hidden="true"></span></label></li>
+        ${personalPoints ? `<li class="profile-settings__static"><span>Баллы Top artists<small>За завершённые и оплаченные сеансы</small></span><strong>${personalPoints.score.toLocaleString("ru-RU")}</strong></li>` : ""}
+      </ul>
+    </section>` : ""}
+    <section>
+      <h2>Аккаунт</h2>
+      <ul>
+        <li class="profile-settings__static"><span>Почта<small>${esc(me.email)}</small></span></li>
+        ${telegram}
+        <li><button type="button" id="profile-password" aria-haspopup="dialog"><span>Сменить пароль</span>${disclosure}</button></li>
+      </ul>
+    </section>
+  </div>`;
+}
+
+async function cabinetProfilePage(settings) {
+  if (!me) return authPage(false);
+  const master = me.accountType === "master";
+  const points = settings && master ? await api("/me/ranking").catch(() => null) : null;
+  return win(settings ? "Настройки" : "Профиль", `<div class="cabinet-profile-page">${settings ? profileSettingsHTML(points) : ownProfileHTML() + (master ? "" : profileSettingsHTML(null))}</div>`, settings ? "cabinet/profile" : "cabinet");
 }
 function bookingTransferButton(booking, city) {
   return `<button type="button" class="chrome" data-pick-slot="${booking.id}" data-city="${esc(city)}" data-hours="${booking.tariff}">Выбрать новую дату</button>`;
@@ -1347,14 +1398,17 @@ function cabinetNavigation({ activeCount, completed, balance, unread }) {
   ];
   return `<nav class="cabinet-nav" aria-label="Разделы личного кабинета">${groups.map(([group, entries]) => `<section class="cabinet-nav__group" aria-label="${group}">
     <h3>${group}</h3>
-    <ul>${entries.map(([key, title, shape, meta]) => `<li><button type="button" class="cabinet-nav__row" data-cabtab="${key}" aria-controls="cabinet-panel" aria-pressed="${key === cabTab}">
-      <span class="cabinet-nav__content">
-      <span class="cabinet-nav__icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg></span>
-      <span class="cabinet-nav__label">${title}</span>
-      <span class="cabinet-nav__value">${meta ?? ""}</span>
-      <svg class="cabinet-nav__chevron ui-icon" aria-hidden="true"><use href="#ui-chevron-right"/></svg>
-      </span>
-    </button></li>`).join("")}</ul>
+    <ul>${entries.map(([key, title, shape, meta]) => {
+      const row = `<span class="cabinet-nav__content">
+        <span class="cabinet-nav__icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg></span>
+        <span class="cabinet-nav__label">${title}</span>
+        <span class="cabinet-nav__value">${meta ?? ""}</span>
+        <svg class="cabinet-nav__chevron ui-icon" aria-hidden="true"><use href="#ui-chevron-right"/></svg>
+      </span>`;
+      return key === "profile"
+        ? `<li><a class="cabinet-nav__row" data-cabtab="profile" href="#/cabinet/profile">${row}</a></li>`
+        : `<li><button type="button" class="cabinet-nav__row" data-cabtab="${key}" aria-controls="cabinet-panel" aria-pressed="${key === cabTab}">${row}</button></li>`;
+    }).join("")}</ul>
   </section>`).join("")}</nav>`;
 }
 
@@ -1369,9 +1423,6 @@ async function cabinetPage() {
     ),
     done = data.bookings.filter((b) => b.status === "completed").length;
   const bookingBalance = bookingBalanceSection(active,data.payments);
-  if (me.accountType === "master" && ["portfolio", "drafts"].includes(cabTab)) { profileTab = cabTab; cabTab = "profile"; }
-  const personalPoints=cabTab==="profile"&&me.accountType==="master"?await api("/me/ranking"):null;
-  const publicProfileId = me.publicProfileId || me.id;
   const running = active.find(b=>trackedSession(b) && b.started_at && !b.finished_at);
   const next = running || active.filter(b=>b.status !== "awaiting_date" && new Date(b.ends_at)>new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
   // Записи от администратора, которые ждут ответа мастера: «Подтвердить» или «Связаться с админом».
@@ -1402,12 +1453,6 @@ async function cabinetPage() {
           .map((n) => notificationItem(n, data))
           .join("")
       : '<div class="empty">Входящих пока нет.</div>';
-  if (cabTab === "profile")
-    body = `${profileFormHTML()}<div class="note-paper">${me.telegramLinked ? "Telegram подключён" : pub.telegramEnabled ? '<a href="/api/auth/telegram">Привязать Telegram →</a>' : "Telegram пока не подключён студией"}</div><h3 style="margin-top:35px">Сменить пароль</h3><form id="password-form" class="form-grid">${field("current", "Текущий пароль", "", "password", "required")}${field("password", "Новый пароль", "", "password", 'required minlength="12" maxlength="128"')}<button class="chrome" type="submit">Изменить пароль</button></form>`;
-  if(personalPoints){
-    const names={name:"имя",avatar:"фото",city:"город",bio:"описание от 80 символов",specialty:"стиль",experience:"стаж",portfolio:"хотя бы одну работу"};
-    body=`<section class="personal-ranking"><h3>Ваши баллы за всё время: ${personalPoints.score.toLocaleString("ru-RU")} ${pointsWord(personalPoints.score)}</h3><p>Баллы за завершённые и полностью оплаченные сеансы.</p><p>Профиль заполнен: ${personalPoints.profileProgress.filled} из ${personalPoints.profileProgress.total}.${personalPoints.profileProgress.missing.length?` Добавьте: ${personalPoints.profileProgress.missing.map(k=>names[k]).join(", ")}.`:" Все поля заполнены."}</p></section>`+body;
-  }
   const navigation = cabinetNavigation({
     activeCount: active.filter(booking => booking.status !== "awaiting_date").length,
     completed: done,
@@ -1416,7 +1461,7 @@ async function cabinetPage() {
   });
   const upcoming = next ? `<section class="cabinet-next"><span class="eyebrow">${running ? "Текущий сеанс" : "Ближайшая запись"}</span>${bookingItem(next,data.payments)}</section>` : "";
   return win(
-    "My profile",
+    "Личный кабинет",
     `${testNote()}<div class="cabinet">
       <div class="cabinet-person">
         <img src="${esc(accountAvatar())}" alt="" width="47" height="47">
@@ -1427,7 +1472,6 @@ async function cabinetPage() {
       ${expenseBlock}
       ${navigation}
       <div id="cabinet-panel">
-        ${cabTab === "profile" && me.accountType === "master" ? ownProfileHTML(publicProfileId) : ""}
         <div class="cabinet-content">
           ${cabTab === "bookings" ? `<div class="cabinet-booking-quick"><a href="#/booking">Забронировать место <svg class="ui-icon" aria-hidden="true"><use href="#ui-arrow-up-right"/></svg></a></div>${upcoming}${loyaltyCard(data.loyalty, "")}` : ""}
           ${body}
@@ -1496,27 +1540,167 @@ function bookingItem(b, payments) {
   return `<article class="booking-item"><div><h3>${waiting ? "Выберите новую дату" : `${dateLabel(b.starts_at)} · ${timeLabel(b.starts_at)}—${timeLabel(b.ends_at)}`}</h3><p>${esc(CITY_LABELS[city])}${waiting ? "" : ` · ${esc(b.resource_name)}`} · до ${b.tariff} ч ${b.session_no ? "· сеанс " + b.session_no + "/20" : ""}</p><p class="muted">${money(b.total)}${trackedSession(b) ? " · стоимость сеанса" : " · предоплата " + money(b.deposit)}</p>${fee && fee.status !== "pending" ? `<p class="small"><a href="#/payment/${fee.id}">Бронирование ${money(fee.amount)} · ${paymentStatus(fee)}</a></p>` : ""}${expenseLines(b.extras)}${trackedSession(b) && !waiting ? bookingSession(b, fee) : ""}${paidExpenses.map((p) => `<p><a href="#/payment/${p.id}"><u>Расходы · ${money(p.amount)} · оплачено</u></a></p>`).join("")}${b.policy?.masterConfirm === "awaiting" ? '<span class="badge badge--awaiting">Ждёт вашего подтверждения</span>' : `<span class="badge ${b.status === "confirmed" ? "good" : ""}">${statusName[b.status]}</span>`}</div><div class="row">${payment ? `<a href="#/payment/${payment.id}" class="chrome">${payment.kind === "hold" ? "Подтвердить блокировку" : "Оплатить " + money(payment.amount)}</a>` : ""}${canRelease ? `<button type="button" class="chrome" data-release-slot="${b.id}">Перенести бронь</button>` : ""}${waiting && fee?.status === "paid" ? bookingTransferButton(b,city) : ""}${canCancel ? `<button class="small cabinet-action" data-cancel="${b.id}" data-fee="${paidBooking(b) && b.status !== "pending"}" data-hold="${hold}" data-cancel-hours="${Number(b.policy?.cancelHours ?? pub.settings.cancelHours)}" data-late-cancellation="${esc(b.policy?.lateCancellation ?? pub.settings.lateCancellation)}"><u>${paidBooking(b) && b.status !== "pending" ? "Отказаться от брони" : "отменить"}</u></button>` : ""}</div></article>`;
 }
 // Фото и сохранение личного дела — и во вкладке, и в окне «Редактировать профиль».
-function mountProfileForm(onSaved) {
-  const avatarFile = $("#profile-avatar-file");
-  if(avatarFile)bindFileUpload($('.profile-avatar-picker'),avatarFile,$('#avatar-choose'),async files=>{
-    const file=files[0];if(!file)return;
-    const zone=$('.profile-avatar-picker'),status=$('#avatar-upload-status'),button=$('#avatar-choose'),submit=$('#profile-form button[type="submit"]');
-    const show=(message,error=false)=>{status.textContent=message;zone.classList.toggle('has-error',error);};
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){show('Выберите JPG, PNG или WebP до 5 МБ',true);return;}
-    zone.classList.add('is-loading');button.disabled=true;submit.disabled=true;show('Подготавливаем фотографию…');
-    try{
+function mountProfileForm() {
+  const form = $("#profile-form");
+  const zone = $(".profile-avatar-picker", form);
+  const status = $("#avatar-upload-status", form);
+  const choose = $("#avatar-choose", form);
+  const submit = $('button[type="submit"]', form);
+  bindFileUpload(zone, $("#profile-avatar-file", form), choose, async files => {
+    const file = files[0];
+    if (!file || choose.disabled || form.getAttribute("aria-busy") === "true") return;
+    const show = (message, error = false) => {
+      status.textContent = message;
+      zone.classList.toggle("has-error", error);
+    };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      show("Выберите JPG, PNG или WebP до 5 МБ.", true);
+      return;
+    }
+    choose.disabled = submit.disabled = true;
+    show("Подготавливаем фото…");
+    try {
       const value = await compressImage(file, 90000, 320);
-      $('#profile-form [name="avatar"]').value=value;$('.profile-avatar-preview').innerHTML=`<img src="${value}" alt="Предпросмотр фотографии">`;
-      button.textContent='Заменить фото';show('Фото выбрано. Нажмите «Сохранить личное дело».');
-    }catch(error){show(error.message||'Не удалось прочитать фотографию',true);}finally{zone.classList.remove('is-loading');button.disabled=false;submit.disabled=false;}
+      form.elements.avatar.value = value;
+      $(".profile-avatar-preview img", form).src = value;
+      choose.textContent = "Заменить фото";
+      show("Фото выбрано.");
+    } catch (error) {
+      show(error.message || "Не удалось прочитать фото.", true);
+    } finally {
+      choose.disabled = submit.disabled = false;
+    }
   });
-  onForm("#profile-form", async (d) => {
-    await api("/me", "PATCH", { name: d.name, profile: { ...d, rankingVisible: d.rankingVisible === "on" } });
+  onForm("#profile-form", async ({ name, ...profile }) => {
+    if (choose.disabled) throw Error("Дождитесь загрузки фотографии.");
+    if (!profile.city) delete profile.city;
+    if (profile.status === undefined) profile.status = me.profile?.status || "";
+    await api("/me", "PATCH", { name, profile });
     await refresh();
-    notify("Личное дело сохранено");
-    if ($("#dialog").open && $("#dialog #profile-form")) $("#dialog").close();
-    onSaved();
+    const card = $(".own-profile__card");
+    if (card) {
+      card.outerHTML = ownProfileCardHTML();
+      mountProfileCard();
+    }
+    $("#dialog").close();
+    $(".own-profile__edit")?.focus({ preventScroll: true });
+    notify("Профиль сохранён");
   });
+}
+
+function mountProfileCard() {
+  const card = $(".own-profile__card");
+  if (!card) return;
+  window.Pages.mountMasterPass(card, notify);
+  $("[data-profile-leave]", card)?.addEventListener("click", event => {
+    if (!canLeaveProfileEditor()) event.preventDefault();
+  });
+  $("[data-own-edit]", card).onclick = () => {
+    profileDialog("Редактировать профиль", profileFormHTML());
+    mountProfileForm();
+  };
+}
+
+function profileDialog(title, body) {
+  const dialog = $("#dialog");
+  dialog.classList.add("profile-dialog");
+  dialog.setAttribute("aria-labelledby", "profile-dialog-title");
+  dialog.addEventListener("close", () => {
+    dialog.classList.remove("profile-dialog");
+    dialog.removeAttribute("aria-labelledby");
+  }, { once: true });
+  modal(`<h2 id="profile-dialog-title">${title}</h2>${body}`);
+}
+
+function canLeaveProfileEditor() {
+  const editor = $("#profile-pane :is(#profile-gallery, #profile-about)");
+  if (editor?.getAttribute("aria-busy") === "true") {
+    notify("Дождитесь сохранения изменений");
+    return false;
+  }
+  return editor?.dataset.dirty !== "1" || confirm("В профиле есть несохранённые изменения. Покинуть редактор?");
+}
+
+function mountProfileContent(pane) {
+  const gallery = $("#profile-gallery", pane);
+  const root = gallery || $("#profile-about", pane);
+  const loading = gallery
+    ? mountGallery(root, api, notify, refresh, profileTab)
+    : mountAboutEditor(root, {api});
+  loading.catch(() => {
+    if (root.isConnected) root.innerHTML = '<p class="form-error" role="alert">Не удалось загрузить раздел.</p><button class="chrome" type="button" data-profile-reload>Повторить</button>';
+    $("[data-profile-reload]", root)?.addEventListener("click", () => {
+      pane.innerHTML = profileContentHTML();
+      mountProfileContent(pane);
+    }, { once: true });
+  });
+}
+
+function mountCabinetProfile() {
+  mountProfileCard();
+  const back = $(".window-head .back");
+  back?.addEventListener("click", event => {
+    if (!canLeaveProfileEditor()) event.preventDefault();
+  });
+  const tabs = $$("[data-ptab]");
+  const pane = $("#profile-pane");
+  if (pane) {
+    mountProfileContent(pane);
+    const selectTab = button => {
+      if (profileTab === button.dataset.ptab || !canLeaveProfileEditor()) return;
+      profileTab = button.dataset.ptab;
+      for (const tab of tabs) {
+        tab.setAttribute("aria-selected", String(tab === button));
+        tab.tabIndex = tab === button ? 0 : -1;
+      }
+      button.focus({ preventScroll: true });
+      pane.setAttribute("aria-labelledby", button.id);
+      pane.innerHTML = profileContentHTML();
+      mountProfileContent(pane);
+    };
+    tabs.forEach((tab, index) => {
+      tab.onclick = () => selectTab(tab);
+      tab.onkeydown = event => {
+        const choices = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+        if (!(event.key in choices)) return;
+        event.preventDefault();
+        selectTab(tabs[choices[event.key]]);
+      };
+    });
+  }
+  const address = $("[data-edit-master-pass]");
+  if (address) address.onclick = editMasterPass;
+  const ranking = $("#profile-ranking-visible");
+  if (ranking) ranking.onchange = async () => {
+    const visible = ranking.checked;
+    ranking.disabled = true;
+    try {
+      await api("/me", "PATCH", { name: me.name, profile: { rankingVisible: visible, status: me.profile?.status || "" } });
+      me.profile = { ...me.profile, rankingVisible: visible };
+      notify(visible ? "Профиль показывается в рейтинге" : "Профиль скрыт из рейтинга");
+    } catch (error) {
+      ranking.checked = !visible;
+      notify(error.message);
+    } finally {
+      ranking.disabled = false;
+    }
+  };
+  const password = $("#profile-password");
+  if (password) password.onclick = () => {
+    profileDialog("Сменить пароль", `<form id="password-form" class="profile-form">
+      ${field("current", "Текущий пароль", "", "password", 'required autocomplete="current-password"')}
+      ${field("password", "Новый пароль", "", "password", 'required minlength="12" maxlength="128" autocomplete="new-password"')}
+      <button class="chrome" type="submit">Изменить пароль</button>
+    </form>`);
+    onForm("#password-form", async data => {
+      const accountType = me.accountType;
+      await api("/me/password", "POST", data);
+      $("#dialog").close();
+      await refresh();
+      go(`login/${accountType === "customer" ? "customer" : "master"}`);
+      notify("Пароль изменён. Войдите заново.");
+    });
+  };
 }
 function editMasterPass() {
   modal(`<h2>Юзернейм Tattoo Office Pass</h2>
@@ -1697,14 +1881,9 @@ function mountCabinet() {
     try { await api(`/bookings/${b.dataset.masterConfirm}/master-confirm`, "POST", {}); notify("Запись подтверждена"); await render(); }
     catch (error) { b.disabled = false; notify(error.message); }
   }));
-  window.Pages.mountMasterPass(document, notify);
-  const editPass = $("[data-edit-master-pass]");
-  if (editPass) editPass.onclick = editMasterPass;
   if ($("#loyalty-gift")) $("#loyalty-gift").onclick = () => modal(`<h2>20-е посещение — бесплатно</h2><p>После 19 завершённых посещений следующая аренда места бесплатна по выбранному тарифу.</p><p>Расходники и дополнительные услуги оплачиваются отдельно. Отменённые брони не считаются.</p>`);
-  $$(".cabinet-nav [data-cabtab]").forEach(button => button.onclick = async () => {
+  $$(".cabinet-nav button[data-cabtab]").forEach(button => button.onclick = async () => {
     if (button.dataset.cabtab === cabTab) return;
-    if (($("#profile-about")?.dataset.dirty === "1" || $("#profile-gallery")?.dataset.dirty === "1") &&
-        !confirm("В профиле есть несохранённые изменения. Покинуть редактор?")) return;
     const restoreFocus = document.activeElement === button;
     cabTab = button.dataset.cabtab;
     await render();
@@ -1745,45 +1924,7 @@ function mountCabinet() {
         };
       }),
   );
-  if($('#profile-gallery')){
-    const gallery=$('#profile-gallery');
-    // Несохранённые подписи и порядок фото: живое обновление кабинета их не сбросит.
-    const dirty=()=>{gallery.dataset.dirty='1';};
-    gallery.addEventListener('input',dirty);gallery.addEventListener('drop',dirty);
-    gallery.addEventListener('click',e=>{if(e.target.closest('[data-move],[data-up],[data-down]'))dirty();if(e.target.closest('#gallery-save,[data-delete],[data-transfer]'))gallery.dataset.dirty='';});
-    // После изменения фото рейтинг во вкладке «Личное дело» пересчитывается сразу.
-    mountGallery(gallery,api,notify,async()=>{await refresh();if(cabTab==="profile")setTimeout(()=>render(),0);},profileTab).catch(e=>notify(e.message));
-  }
-  const about = $("#profile-about");
-  if (about) {
-    mountAboutEditor(about,{api}).catch(() => {
-      about.textContent = "Не удалось загрузить «О себе». Откройте вкладку ещё раз.";
-    });
-  }
-  $$("[data-ptab]").forEach(b => b.onclick = () => {
-    if (b.dataset.ptab === profileTab) return;
-    if (about?.dataset.dirty && !confirm("В разделе «О себе» есть неопубликованные изменения. Покинуть редактор?")) return;
-    profileTab = b.dataset.ptab; render();
-  });
-  // «Редактировать», клик по фото и пустые поля открывают личное дело в окне поверх профиля.
-  $$("[data-own-edit]").forEach((b) => (b.onclick = () => {
-    const tabForm = $(".cabinet-content #profile-form");
-    const target = { photo: "#avatar-choose", bio: '[name="bio"]', facts: '[name="city"] + .office-select, [name="city"]:not(.native-select)' }[b.dataset.ownEdit];
-    if (tabForm && target) { tabForm.querySelector(target)?.focus(); return; }
-    if (tabForm) { tabForm.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    modal(`<h2>Редактировать профиль</h2><p class="small muted">Так ваш профиль увидят на главной и на вашей странице.</p>${profileFormHTML()}`);
-    $("#dialog").classList.add("own-edit-dialog");
-    $("#dialog").addEventListener("close", () => { $("#dialog").classList.remove("own-edit-dialog"); $("#dialog-content").innerHTML = ""; }, { once: true });
-    mountProfileForm(() => render());
-    if (target) requestAnimationFrame(() => $("#dialog[open]")?.querySelector(target)?.focus());
-  }));
-  mountProfileForm(() => render());
-  onForm("#password-form", async (d) => {
-    await api("/me/password", "POST", d);
-    await refresh();
-    go("login");
-    notify("Пароль изменён. Войдите заново.");
-  });
+
 }
 let adminCache = false, openManualAfterRender = false, adminData,
   adminDate = today(),
@@ -2654,14 +2795,15 @@ let scrollSaveBound = false, lastRenderHash = null;
 // (мастер подтвердил запись, админ создал или перенёс запись). Не мешает, пока открыт диалог или идёт ввод.
 let pulseVersion = null, pulseBusy = false;
 setInterval(async () => {
-  const live = location.hash.startsWith("#/admin") || location.hash.startsWith("#/cabinet");
+  const live = location.hash.startsWith("#/admin") || location.hash === "#/cabinet";
   if (!me || !live || pulseBusy || document.visibilityState !== "visible") { if (!live) pulseVersion = null; return; }
   if ($("#dialog")?.open || document.body.classList.contains("pro-dragging") || document.activeElement?.matches?.("input,textarea,select")) return;
-  // Редактор фото что-то сохраняет или в нём есть несохранённые подписи и порядок — не трогаем.
-  if ($("#office-view [aria-busy]") || $("#profile-gallery")?.dataset.dirty === "1" || $("#profile-about")?.dataset.dirty === "1") return;
+  if ($("#office-view [aria-busy]")) return;
   pulseBusy = true;
+  const hash = location.hash;
   try {
     const { v } = await api("/pulse");
+    if (hash !== location.hash) return;
     const [bookings, unread] = String(v).split(":"), [oldBookings, oldUnread] = String(pulseVersion ?? "").split(":");
     const first = pulseVersion === null;
     pulseVersion = v;
@@ -2742,8 +2884,13 @@ async function render() {
         break;
       case "cabinet":
         if (me?.role === "admin") { adminTab = "profile"; go("admin"); return; }
-        html = await cabinetPage();
-        mount = mountCabinet;
+        if (path[1] === "profile") {
+          html = await cabinetProfilePage(path[2] === "settings" && me?.accountType === "master");
+          mount = me ? mountCabinetProfile : () => mountAuth(false);
+        } else {
+          html = await cabinetPage();
+          mount = mountCabinet;
+        }
         break;
       case "admin":
         html = path[1] === 'login' ? adminAuthPage() : path[1] === 'shift' ? shiftAuthPage() : await adminPage();

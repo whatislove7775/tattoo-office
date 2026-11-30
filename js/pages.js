@@ -35,22 +35,23 @@
 
   var passQrIcon = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h4m0-3v1m-7 5v1m4 0h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></svg>';
 
-  function masterPassHTML(master, editable) {
+  function masterShareButtonHTML() {
+    return '<button class="master-pass__button master-pass__share" type="button" data-share-master-pass aria-label="Поделиться профилем" title="Поделиться" aria-haspopup="dialog">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M12 16V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>';
+  }
+
+  function masterPassHTML(master) {
     var username = master.username || (/^[\w-]{1,32}$/.test(master.id) ? master.id : '');
     var label = username ? '@' + username : 'Ссылка на профиль';
     return '<div class="master-pass">' +
       '<div class="master-pass__profile"><span class="master-pass__label">Tattoo Office Pass</span>' +
       '<a class="master-pass__link" title="Скопировать ссылку на профиль · ' + esc(label) + '" href="' + esc(masterProfilePath(master)) + '">' + esc(label) + '</a></div>' +
-      '<div class="master-pass__actions">' +
-      '<button class="master-pass__button master-pass__share" type="button" data-share-master-pass aria-label="Поделиться профилем" title="Поделиться" aria-haspopup="dialog">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M12 16V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>' +
-      (editable ? '<button class="master-pass__button" type="button" data-edit-master-pass aria-label="Изменить юзернейм" title="Изменить юзернейм">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20zM14.5 6l3.5 3.5"/></svg></button>' : '') +
-      '</div></div>';
+      '<div class="master-pass__actions">' + masterShareButtonHTML() + '</div></div>';
   }
 
   function mountMasterPass(root, notify) {
-    var link = root.querySelector('.master-pass__link');
+    var profileLink = root.querySelector('.master-pass__link');
+    var link = profileLink || root.querySelector('[data-profile-page-link]');
     var share = root.querySelector('[data-share-master-pass]');
     if (!link || !share) return;
 
@@ -65,7 +66,7 @@
       }
     }
 
-    link.onclick = async function (event) {
+    if (profileLink) profileLink.onclick = async function (event) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (!await copyProfileLink()) notify('Не удалось скопировать. Скопируйте адрес через меню ссылки.');
@@ -813,7 +814,7 @@
     esc: esc,
     masterProfilePath: masterProfilePath,
     profileDetails: profileDetails,
-    masterPassHTML: masterPassHTML,
+    masterShareButtonHTML: masterShareButtonHTML, masterPassHTML: masterPassHTML,
     mountMasterPass: mountMasterPass,
     img: img,
     head: head,

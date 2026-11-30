@@ -12,7 +12,7 @@ function hourOptions(slots) {
 
 function wheelRows(options, current) {
   return options.map(([value, label]) =>
-    `<button type="button" data-value="${value}" aria-pressed="${value === current}" tabindex="${value === current ? 0 : -1}">${label}</button>`).join("") ||
+    `<button type="button" data-value="${value}" aria-pressed="${value === current}" tabindex="${value === current ? 0 : -1}"><span>${label}</span></button>`).join("") ||
     '<span class="booking-wheel__empty">Нет мест</span>';
 }
 
@@ -28,7 +28,7 @@ export function bookingWheelsHTML(slots, hour, duration) {
 }
 
 function mountWheel(wheel, onSelect) {
-  let timer;
+  let timer, frame;
   const rows = () => [...wheel.querySelectorAll("button")];
   const selected = () => wheel.querySelector('[aria-pressed="true"]');
   function center(button) {
@@ -56,7 +56,22 @@ function mountWheel(wheel, onSelect) {
     const buttons = rows(), height = buttons[0]?.offsetHeight;
     if (height) choose(buttons[Math.min(buttons.length - 1, Math.max(0, Math.round(wheel.scrollTop / height)))]);
   }
+  function paintCurve() {
+    frame = null;
+    const buttons = rows(), height = buttons[0]?.offsetHeight;
+    if (!height) return;
+    const centerIndex = wheel.scrollTop / height;
+    for (const [index, button] of buttons.entries()) {
+      const distance = Math.min(2.4, Math.abs(index - centerIndex));
+      button.style.setProperty("--wheel-curve", 1 - distance * distance * .055);
+      button.style.setProperty("--wheel-opacity", 1 - distance * .1);
+    }
+  }
+  function queueCurve() {
+    if (frame == null) frame = requestAnimationFrame(paintCurve);
+  }
   wheel.addEventListener("scroll", () => {
+    queueCurve();
     clearTimeout(timer);
     timer = setTimeout(settle, 150);
   }, { passive: true });
@@ -71,7 +86,12 @@ function mountWheel(wheel, onSelect) {
     event.preventDefault();
     choose(buttons[Math.max(0, Math.min(to, buttons.length - 1))], true);
   });
-  return { setValue, settle, align: () => center(selected()), stop: () => clearTimeout(timer) };
+  return {
+    setValue,
+    settle,
+    align() { center(selected()); queueCurve(); },
+    stop() { clearTimeout(timer); cancelAnimationFrame(frame); },
+  };
 }
 
 export function mountBookingWheels(root, { onHour, onDuration }) {
@@ -89,6 +109,7 @@ export function mountBookingWheels(root, { onHour, onDuration }) {
     setSlots(slots, hour) {
       hours.innerHTML = wheelRows(hourOptions(slots), hour);
       hourWheel.setValue(hour);
+      hourWheel.align();
     },
     settle() { durationWheel.settle(); hourWheel.settle(); },
   };

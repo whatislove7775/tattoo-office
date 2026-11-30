@@ -692,7 +692,7 @@ button:disabled {cursor:url('../assets/cursors/no.png') 10 10,not-allowed!import
 .foot__copy a {font-weight:600;}
 .foot__mark {opacity:1;filter:brightness(0);}
 .photo-viewer__bar {inset:14px 14px auto;overflow:visible;}
-.photo-viewer__bar button,.photo-viewer__stage button {border:0;box-shadow:inset 0 0 0 1px #ffffff40,0 2px 8px #0004;transform:translateZ(0);}
+.photo-viewer__bar button,.photo-viewer__stage button {border:1px solid #fff4;box-shadow:0 2px 8px #0004;}
 .photo-viewer__stage button {transform:translateY(-50%) translateZ(0);}
 /* Dark surfaces keep their hierarchy; primary actions remain black. */
 :root[data-theme="dark"] {--bg:#181818;--panel:#242424;--panel-2:#2b2b2b;--panel-edge:#454545;--line:#454545;--muted:#b8b8b8;--ink:#f3f3f3;--ink-2:#c5c5c5;--ink-3:#989898;--control-fill:linear-gradient(#363636,#2c2c2c);--action-fill:linear-gradient(#282828,#0d0d0d 55%,#191919);--control-shadow:inset 0 1px #ffffff0c,0 2px 6px #0003;}
@@ -868,8 +868,6 @@ img {pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-
   .site-bottom,body[data-page="masters"] .site-bottom {flex:none;margin-top:auto;padding-top:18px;margin-bottom:max(14px,env(safe-area-inset-bottom));padding-bottom:0;}
 }
 
-/* Paint circular edges inside the control to avoid fractional-pixel clipping. */
-.office-feature .calendar-head button,.office-feature .model-controls button,.date-open,.picker-month button,#dialog .close,.photo-viewer__bar button,.photo-viewer__stage button {border:0!important;background-clip:border-box;box-shadow:inset 0 0 0 1px var(--panel-edge),0 2px 7px #0002!important;}
 .office-feature .check {display:flex;align-items:center;gap:10px;}
 .office-feature .check>input[type="checkbox"] {flex:none;margin:0;align-self:center;}
 .office-feature .check>span {display:block;line-height:1.5;}
@@ -2948,67 +2946,12 @@ body.admin-session [data-admin-section="users"] .pro-scroll thead th {position:s
 .cabinet-confirm__item p {margin:0;}
 .cabinet-confirm__item .row {gap:8px;flex-wrap:wrap;}
 
-/* Кабинет мастера: свой профиль в той же вёрстке, что и публичная страница, + редактирование */
-.own-profile {display:grid;gap:18px;margin:0 0 22px;}
-.own-profile__bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-.own-profile__actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.own-profile__actions :is(.own-profile__view,.own-profile__edit) {
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  min-height:36px;
-  padding:6px 11px;
-  border:1px solid transparent;
-  border-radius:9px;
-  color:var(--ink);
-  font:inherit;
-  font-size:13px;
-  line-height:1.3;
-}
-.own-profile__actions .own-profile__view {text-decoration:underline;text-underline-offset:.2em;}
-.own-profile__actions .own-profile__edit {border-color:var(--panel-edge);background:var(--control-fill);box-shadow:var(--control-shadow);cursor:pointer;}
-.own-profile__actions .ui-icon,.about-add .ui-icon {width:14px;height:14px;flex:none;}
-.own-profile__actions .own-profile__edit:active {box-shadow:var(--field-shadow);}
-.own-profile__master {display:grid;gap:18px;}
-.office-feature .own-photo {position:relative;display:block;width:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;}
-.own-photo .master__photo {display:block;width:100%;height:auto;aspect-ratio:auto 3/4;}
-.own-photo__empty {display:grid!important;place-items:center;background:var(--panel-2);border:1px dashed var(--ink-3);font-size:42px;color:var(--ink-3);}
-.own-photo__hint {position:absolute;left:8px;right:8px;bottom:8px;padding:6px 8px;border-radius:10px;background:#000a;color:#fff;font-size:12px;text-align:center;opacity:0;transition:opacity .16s ease;}
-.own-photo:hover .own-photo__hint,.own-photo:focus-visible .own-photo__hint {opacity:1;}
-@media (hover:none) { .own-photo__hint {opacity:1;} }
 .master-profile__facts .master-detail {grid-column:1/-1;min-width:0;width:100%;overflow-wrap:anywhere;}
-.own-profile .master__bio {display:grid;justify-items:start;gap:8px;max-width:none;}
-.own-profile .master__bio p {margin:0;white-space:pre-line;overflow-wrap:anywhere;}
-.office-feature .own-empty {display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:5px 10px;border:1px solid var(--panel-edge);border-radius:9px;background:var(--control-fill);color:var(--ink);font:inherit;font-size:13px;text-align:start;cursor:pointer;}
-.own-empty span {font-size:16px;line-height:1;}
+.about-add .ui-icon {width:14px;height:14px;flex:none;}
 .gallery-status:empty,.gallery-grid:empty {display:none;}
 .about-editor__status:empty {display:none;}
 .about-studio:has(.about-studio__preview[hidden]) {grid-template-columns:minmax(0,1fr);}
 .about-studio__preview[hidden] {display:none;}
-.own-profile__tabs {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  width:fit-content;
-  max-width:100%;
-}
-/* Вкладки профиля — как на публичной странице мастера (Portfolio / Drafts / О себе) */
-.office-feature .own-profile__tabs .tab {display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:0;border-radius:22px;background:transparent;box-shadow:none;color:var(--ink-2);font:inherit;font-size:16px;text-shadow:none;cursor:pointer;}
-.office-feature .own-profile__tabs .tab__label {font-style:normal;text-decoration:none;}
-.office-feature .own-profile__tabs .tab[aria-selected="true"] {background:var(--control-fill);box-shadow:var(--control-shadow);color:var(--ink);}
-.own-about__head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.own-about__head h3 {margin:0;}
-.own-about__head .chrome {min-height:32px;padding:4px 12px;font-size:13px;}
-@media (max-width:700px) { .own-profile__bar {align-items:flex-start;} }
-.own-profile__works {display:grid;gap:16px;align-content:start;min-width:0;}
-/* Профиль стоит прямо на окне, без серой карточки — как на публичной странице */
-.office-feature .cabinet-public-profile.own-profile {padding:0;border:0;border-radius:0;background:none;}
-@media (max-width:700px) {
-  .master-profile > .own-photo {align-self:start;}
-  .own-profile__tabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
-  .office-feature .own-profile__tabs .tab {flex:none;padding:8px 10px;font-size:15px;}
-}
 
 /* Кружки-отметки: отмеченное состояние видно везде, в том числе в окнах (#dialog input перекрывал его). */
 .office-feature input[type="checkbox"]:checked,#dialog input[type="checkbox"]:checked,.office-feature input[type="radio"]:checked,#dialog input[type="radio"]:checked {background:#242424!important;background-image:none!important;border-color:#242424!important;}

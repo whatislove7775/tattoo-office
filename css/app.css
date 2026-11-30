@@ -361,10 +361,14 @@ button[disabled], .btn[disabled], .slot[disabled], input[disabled], select[disab
 }
 #menuList > .menu__item > .bullet,
 .office-feature .window-head > .bullet,
-#view[data-menu-section] .section-head .crumbs > .bullet {
+#view[data-menu-section] .section-head .crumbs > .bullet,
+[data-page="master"] .section-head .tab[data-tab][aria-selected="true"] > .pin,
+.own-profile__tabs [data-ptab][aria-selected="true"] > .pin {
   background-image: url("../assets/pin-active.png");
 }
-#menuList > .menu__item > .pin {
+#menuList > .menu__item > .pin,
+[data-page="master"] .section-head .tab[data-tab] > .pin,
+.own-profile__tabs [data-ptab] > .pin {
   background-image: url("../assets/pin.png");
 }
 /* в тёмной теме металл слегка подсвечиваем, а не инвертируем */

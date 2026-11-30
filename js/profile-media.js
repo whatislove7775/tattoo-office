@@ -11,6 +11,7 @@ export async function compressed(file,max,longest) {
   }finally{bitmap.close();}
 }
 export async function mountGallery(root, api, notify, onChange = async () => {}, kind = 'portfolio', basePath = '/me/gallery') {
+  const own = root.classList.contains('profile-gallery--tab');
   const isDraft = kind === 'drafts';
   const title = isDraft ? 'Эскизы' : 'Работы';
   const other = isDraft ? 'portfolio' : 'drafts';
@@ -20,6 +21,7 @@ export async function mountGallery(root, api, notify, onChange = async () => {},
   const reload = async () => { items = (await api(basePath)).items; paint(); };
   const save = async () => {
     await api(basePath, 'PATCH', {items: items.map(({id, kind, caption}) => ({id, kind, caption}))});
+    delete root.dataset.dirty;
     feedback = 'Портфолио сохранено'; notify(feedback);
   };
   const run = async action => {
@@ -30,7 +32,8 @@ export async function mountGallery(root, api, notify, onChange = async () => {},
     catch (error) { feedback = error.message; failed = true; notify(error.message); }
     finally {
       busy = false; root.removeAttribute('aria-busy');
-      try { await reload(); } catch (error) { notify(error.message); }
+      if (failed && root.dataset.dirty) paint();
+      else try { await reload(); } catch (error) { paint(); notify(error.message); }
     }
   };
   const move = (id, target) => {
@@ -41,20 +44,36 @@ export async function mountGallery(root, api, notify, onChange = async () => {},
     section.splice(target, 0, item);
     let index = 0;
     items = items.map(item => item.kind === kind ? section[index++] : item);
+    root.dataset.dirty = '1';
     paint();
   };
   function paint() {
     const section = visible();
-    root.innerHTML = `<div class="gallery-heading"><div><h3>${title}</h3><p class="small muted">${section.length} в разделе · всего ${items.length} из 24${isDraft ? '' : ' · первая работа — обложка портфолио'}</p></div></div>
-      <div class="gallery-dropzone file-upload-zone"><svg class="upload-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4M4 15v5h16v-5"/></svg><span><b>Добавить ${isDraft ? 'эскизы' : 'работы'}</b><small>JPG, PNG, WebP до 12 МБ · выберите файлы или перетащите сюда</small></span><button class="chrome" id="gallery-choose" type="button">Выбрать фотографии</button><input type="file" id="gallery-files" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
-      ${section.length > 1 ? '<p class="small muted">Порядок фотографий можно менять перетаскиванием или стрелками.</p>' : ''}<p class="gallery-status small ${failed ? 'is-error' : ''}" role="status" aria-live="polite">${esc(feedback)}</p>
-      <div class="gallery-grid">${section.map((item, i) => `<article class="gallery-item" draggable="true" data-gallery-id="${item.id}"><img src="${esc(item.thumb)}" alt="${esc(item.caption || title + ' ' + (i + 1))}" loading="lazy" decoding="async" width="320" height="320"><label class="field"><span>Подпись</span><input data-caption="${item.id}" value="${esc(item.caption)}" maxlength="150" placeholder="Без подписи"></label><div class="gallery-actions"><button class="chrome" type="button" data-move="${item.id}" data-offset="-1" aria-label="Переместить выше" ${i === 0 ? 'disabled' : ''}>↑</button><button class="chrome" type="button" data-move="${item.id}" data-offset="1" aria-label="Переместить ниже" ${i === section.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="gallery-transfer" data-transfer="${item.id}">В ${otherLabel}</button><button type="button" class="gallery-delete" data-delete="${item.id}">Удалить</button></div></article>`).join('')}</div>
-      ${section.length ? `<button class="chrome" type="button" id="gallery-save">Сохранить ${isDraft ? 'эскизы' : 'работы'}</button>` : ''}`;
-    root.querySelectorAll('[data-caption]').forEach(el => el.oninput = () => { items.find(item => item.id === el.dataset.caption).caption = el.value; });
+    const choose = `<button class="chrome" id="gallery-choose" type="button">${own ? 'Добавить фото' : 'Выбрать фотографии'}</button><input type="file" id="gallery-files" accept="image/jpeg,image/png,image/webp" multiple hidden>`;
+    const upload = own
+      ? `<div class="gallery-dropzone gallery-upload file-upload-zone${section.length ? '' : ' gallery-upload--empty'}">
+          ${section.length ? '' : '<span class="gallery-upload__icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 6-5 5 4 3-3 4 4m-5-7h.01"/></svg></span>'}
+          <div><p>${section.length ? `${section.length} в разделе` : isDraft ? 'Эскизов пока нет' : 'Работ пока нет'}</p>
+          <small>${section.length ? `${items.length} из 24 фото в портфолио` : isDraft ? 'Добавьте рисунки и эскизы для клиентов.' : 'Добавьте фотографии, которые увидят клиенты.'}</small></div>
+          ${choose}</div>`
+      : `<div class="gallery-heading"><div><h3>${title}</h3><p class="small muted">${section.length} в разделе · всего ${items.length} из 24${isDraft ? '' : ' · первая работа — обложка портфолио'}</p></div></div>
+      <div class="gallery-dropzone file-upload-zone"><svg class="upload-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4M4 15v5h16v-5"/></svg><span><b>Добавить ${isDraft ? 'эскизы' : 'работы'}</b><small>JPG, PNG, WebP до 12 МБ · выберите файлы или перетащите сюда</small></span>${choose}</div>`;
+    root.innerHTML = `${upload}
+      ${!own && section.length > 1 ? '<p class="small muted">Порядок фотографий можно менять перетаскиванием или стрелками.</p>' : ''}<p class="gallery-status small ${failed ? 'is-error' : ''}" role="status" aria-live="polite">${esc(feedback)}</p>
+      <div class="gallery-grid">${section.map((item, i) => `<article class="gallery-item" draggable="true" data-gallery-id="${item.id}"><img src="${esc(item.thumb)}" alt="${esc(item.caption || title + ' ' + (i + 1))}" loading="lazy" decoding="async" width="320" height="320"><label class="field">${own ? '' : '<span>Подпись</span>'}<input data-caption="${item.id}" aria-label="Подпись к фото ${i + 1}" value="${esc(item.caption)}" maxlength="150" placeholder="Подпись к фото"></label><div class="gallery-actions"><button class="chrome" type="button" data-move="${item.id}" data-offset="-1" aria-label="Переместить выше" ${i === 0 ? 'disabled' : ''}>↑</button><button class="chrome" type="button" data-move="${item.id}" data-offset="1" aria-label="Переместить ниже" ${i === section.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="gallery-transfer" data-transfer="${item.id}">В ${otherLabel}</button><button type="button" class="gallery-delete" data-delete="${item.id}">Удалить</button></div></article>`).join('')}</div>
+      ${section.length ? `<button class="chrome" type="button" id="gallery-save" ${own && !root.dataset.dirty ? 'disabled' : ''}>Сохранить ${isDraft ? 'эскизы' : 'работы'}</button>` : ''}`;
+    root.querySelectorAll('[data-caption]').forEach(el => el.oninput = () => {
+      items.find(item => item.id === el.dataset.caption).caption = el.value;
+      root.dataset.dirty = '1';
+      root.querySelector('#gallery-save').disabled = false;
+    });
     root.querySelectorAll('[data-move]').forEach(el => el.onclick = () => move(el.dataset.move, visible().findIndex(item => item.id === el.dataset.move) + Number(el.dataset.offset)));
     root.querySelectorAll('[data-transfer]').forEach(el => el.onclick = () => run(async () => {
-      items.find(item => item.id === el.dataset.transfer).kind = other;
-      await save(); feedback = `Перенесено в раздел «${isDraft ? 'Работы' : 'Эскизы'}»`; notify(feedback);
+      const item = items.find(item => item.id === el.dataset.transfer);
+      item.kind = other;
+      try { await save(); }
+      catch (error) { item.kind = kind; throw error; }
+      feedback = `Перенесено в раздел «${isDraft ? 'Работы' : 'Эскизы'}»`; notify(feedback);
     }));
     root.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => run(async () => {
       await save(); await api(basePath + '/' + el.dataset.delete, 'DELETE'); notify('Фотография удалена');
