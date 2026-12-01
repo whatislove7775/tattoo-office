@@ -1033,7 +1033,29 @@ body[data-page] :is(.office-feature .window-head .back, .section-head .master-ba
 .profile-gallery--tab .gallery-actions button { min-height: 38px; }
 .profile-gallery--tab #gallery-save:disabled { display: none; }
 
-.payment-sheet { box-sizing: border-box; width: min(100%, 610px); padding: 0; border-radius: 0; background: transparent; }
+body[data-page="payment"] :is(#view, #view > .view-enter, #office-view, #office-view > .window) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.payment-sheet {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, 610px);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.payment-sheet__details {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: space-evenly;
+  gap: 14px;
+  padding-block: 16px;
+}
+.payment-sheet__details > :is(p, dl, ul) { margin: 0; }
 .payment-sheet__header { gap: 7px 10px; padding-bottom: 12px; }
 .payment-sheet__header .payment-back {
   display: inline-flex;
@@ -1046,10 +1068,9 @@ body[data-page] :is(.office-feature .window-head .back, .section-head .master-ba
   white-space: nowrap;
   text-decoration: none;
 }
-.payment-sheet__summary { padding: 20px 0 14px; }
+.payment-sheet__summary { padding: 0; }
 .payment-sheet__summary .eyebrow { display: block; margin-bottom: 4px; color: var(--ink-2); }
 .payment-sheet__summary h2 { font-weight: 600; }
-.payment-sheet .payment-booking { margin: 0 0 15px; }
 .payment-sheet__actions { gap: 8px; }
 .office-feature .payment-sheet #payment-refresh {
   background: var(--control-fill);
@@ -1057,7 +1078,7 @@ body[data-page] :is(.office-feature .window-head .back, .section-head .master-ba
   border-color: var(--button-edge);
   text-shadow: none;
 }
-.payment-sheet__note { margin-block: 15px 0; padding-top: 11px; }
+.payment-sheet__note { padding-top: 11px; }
 
 @media (max-width: 700px) {
   body[data-page="cabinet"] .office-feature .window:has(> .cabinet-profile-page) > .window-head {

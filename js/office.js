@@ -1142,8 +1142,8 @@ async function paymentPage(id) {
       actions = '<p class="note-paper">Расчёт наличными в студии. Администратор отметит оплату после получения денег.</p>';
     } else if (provider === "yookassa") {
       actions = `${test ? '<p class="small muted">Тестовый режим ЮKassa. Деньги не списываются.</p>' : ""}
-        <button class="chrome payment-primary" id="card-pay">${p.kind === "hold" ? "Заблокировать 500 ₽" : "Оплатить через ЮKassa"}</button>
-        <button class="chrome payment-refresh" id="payment-refresh">Проверить статус</button>`;
+        <button type="button" class="chrome payment-refresh" id="payment-refresh">Проверить статус</button>
+        <button type="button" class="chrome payment-primary" id="card-pay">${p.kind === "hold" ? "Заблокировать 500 ₽" : "Оплатить через ЮKassa"}</button>`;
     } else if (testPaymentAvailable) {
       actions = '<div class="note-paper">Тестовая касса. Денежного списания и фискального чека не будет.</div><button class="chrome" id="test-pay">Проверить успешную оплату →</button>';
     } else {
@@ -1154,23 +1154,33 @@ async function paymentPage(id) {
   const breakdown = p.kind === "final" && items?.length
     ? `<p class="small muted">Аренда ${money(p.rate)}${p.deposit ? ` · зачтено ${money(p.deposit)} предоплаты` : ""}</p>`
     : p.kind === "final" && paidBooking(p) ? `<p class="small muted">Доступ к рабочему месту · ${p.tariff} ч</p>` : "";
+  const reserve = ["deposit", "hold", "booking_fee"].includes(p.kind) && p.status === "pending"
+    ? `<p class="payment-sheet__note small muted">${p.expires_at ? "Резерв до " + timeLabel(p.expires_at) + " (МСК)." : "Место удерживается 15 минут с момента создания записи."}</p>`
+    : "";
+  const upgrade = p.kind === "final" && p.status === "pending" && !trackedSession(p)
+    ? `<div>${select(
+        "upgrade",
+        "Если сеанс занял больше времени",
+        [3, 6, 12].filter((h) => h >= p.tariff).map((h) => [h, "До " + h + " часов"]),
+        p.tariff,
+      )}<button class="chrome" id="upgrade-invoice" data-booking="${p.booking_id}">Пересчитать счёт</button></div>`
+    : "";
   return win(
     "Оплата",
     `<div class="payment-sheet">
       <div class="payment-sheet__header"><a class="payment-back" href="#/cabinet">В кабинет</a><span class="payment-status">${paymentStatus(p)}</span></div>
-      <div class="payment-sheet__summary"><span class="eyebrow">Платёж № ${p.id.slice(0, 8)}</span><h2>${money(p.amount)}</h2><p>${paymentLabels[p.kind]}</p></div>
-    <dl class="payment-booking"><div><dt>Студия</dt><dd>${esc(CITY_LABELS[p.city] || p.city)} · ${esc(p.resource_name)}</dd></div><div><dt>Сеанс</dt><dd>${dateLabel(p.starts_at)} · ${timeLabel(p.starts_at)}—${timeLabel(p.ends_at)} (МСК)</dd></div></dl>
-    ${p.kind === "hold" ? `<p>500 ₽ временно блокируются на карте. За сеанс вы заплатите отдельно в конце. ${holdTermsLink}</p>` : ""}${p.kind === "booking_fee" ? `<p>Оплата закрепляет выбранное время. Доступ к месту оплачивается отдельно в конце сеанса. ${bookingTermsLink}</p>` : ""}${breakdown}${expenseLines(items)}
-    <div class="payment-sheet__actions">${actions}${
-      p.kind === "final" && p.status === "pending" && !trackedSession(p)
-        ? `<div style="margin-top:25px">${select(
-            "upgrade",
-            "Если сеанс занял больше времени",
-            [3, 6, 12].filter((h) => h >= p.tariff).map((h) => [h, "До " + h + " часов"]),
-            p.tariff,
-          )}<button class="chrome" id="upgrade-invoice" data-booking="${p.booking_id}">Пересчитать счёт</button></div>`
-        : ""
-    }</div>${["deposit","hold","booking_fee"].includes(p.kind) && p.status === "pending" ? `<p class="payment-sheet__note small muted">${p.expires_at ? "Резерв до " + timeLabel(p.expires_at) + " (МСК)." : "Место удерживается 15 минут с момента создания записи."}</p>` : ""}</div>`,
+      <div class="payment-sheet__details">
+        <div class="payment-sheet__summary"><span class="eyebrow">Платёж № ${p.id.slice(0, 8)}</span><h2>${money(p.amount)}</h2><p>${paymentLabels[p.kind]}</p></div>
+        <dl class="payment-booking"><div><dt>Студия</dt><dd>${esc(CITY_LABELS[p.city] || p.city)} · ${esc(p.resource_name)}</dd></div><div><dt>Сеанс</dt><dd>${dateLabel(p.starts_at)} · ${timeLabel(p.starts_at)}—${timeLabel(p.ends_at)} (МСК)</dd></div></dl>
+        ${p.kind === "hold" ? `<p>500 ₽ временно блокируются на карте. За сеанс вы заплатите отдельно в конце. ${holdTermsLink}</p>` : ""}
+        ${p.kind === "booking_fee" ? `<p>Оплата закрепляет выбранное время. Доступ к месту оплачивается отдельно в конце сеанса. ${bookingTermsLink}</p>` : ""}
+        ${breakdown}
+        ${expenseLines(items)}
+        ${upgrade}
+        ${reserve}
+      </div>
+      ${actions ? `<div class="payment-sheet__actions">${actions}</div>` : ""}
+    </div>`,
   );
 }
 
