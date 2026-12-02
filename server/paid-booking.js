@@ -2,8 +2,13 @@ import { cityOpen, fail, resourceOpen, slot } from "./domain.js";
 
 
 export const bookingFee = 50000;
+export const lowBookingPrices = () => process.env.OFFICE_LOW_BOOKING_PRICES === "1";
+export const currentBookingFee = () => lowBookingPrices() ? 100 : bookingFee;
+
+const lowRates = { 3: 200, 6: 200, 12: 200 };
+export const lowCityRates = { guest: lowRates, resident: lowRates };
 export const transferHours = 48;
-export const paidBookingVersion = "paid-booking-v1";
+export const paidBookingVersion = "paid-booking-v2";
 export const paidBooking = (booking) => booking?.policy?.bookingPayment === "booking_fee";
 
 export async function hasBookingOverlap(q, userId, start, end, except = null) {

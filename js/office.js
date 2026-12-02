@@ -1,4 +1,5 @@
 import {availableBookingHour, bookingWheelsHTML, mountBookingWheels} from "./booking-wheels.js";
+import {bookingFeeForRate} from "./booking-pricing.js";
 import {bindFileUpload} from "./file-upload.js";
 import {mountGallery} from "./profile-media.js";
 import {mountAboutEditor} from "./master-about-editor.js";
@@ -96,7 +97,7 @@ const CITY_IDS = ["spb", "msk"],
   CITY_LABELS = { spb: "Санкт-Петербург", msk: "Москва" };
 const cityInfo = (id) => pub.settings.cities?.[id] || { open: id === "spb", address: id === "spb" ? pub.settings.address : "" };
 const cityRatesOf = (id, s = pub.settings) => (id && id !== "spb" && s.cities?.[id]?.rates) || s.rates;
-const roleRates = () => cityRatesOf(draft.city)[me?.role === "resident" ? "resident" : "guest"];
+const roleRates = () => (pub.bookingRates || cityRatesOf(draft.city))[me?.role === "resident" ? "resident" : "guest"];
 const resourceCity = (r) => r?.city || "spb";
 let adminCity = "spb";
 let month = draft.date.slice(0, 7),
@@ -673,7 +674,7 @@ function safetyPage() {
       <article class="rules-row"><span class="rules-symbol">${icon("sun")}</span><div><h3>До сеанса</h3><p>Подготовьте и обработайте рабочее место. Одноразовые расходники открывайте при клиенте.</p></div></article>
       <article class="rules-row"><span class="rules-symbol">${icon("user")}</span><div><h3>Во время работы</h3><p>Уважайте личные границы клиента и работу соседних мастеров. Если планы меняются, предупредите команду заранее.</p></div></article>
       <article class="rules-row"><span class="rules-symbol">${icon("reset")}</span><div><h3>После сеанса</h3><p>Уберите и обработайте место, утилизируйте расходники по правилам студии. Сообщите администратору о завершении работы.</p></div></article>
-    </div><aside class="rules-booking"><span class="rules-symbol">${icon("calendar")}</span><h3>Запись и отмена</h3>${pub.paidBooking ? `<p>Бронирование — ${money(pub.paidBooking.amount)}. В конце сеанса оплачиваются доступ и дополнительные позиции.</p><p>${bookingTermsLink}</p>` : pub.bookingHold ? `<p>При записи по карте блокируем 500 ₽ до начала сеанса. За визит мастер платит в конце.</p><p>${holdTermsLink}</p>` : `<dl><div><dt>Предоплата</dt><dd>${money(s.deposit)}</dd></div><div><dt>Отмена без потери предоплаты</dt><dd>За ${s.cancelHours} ч</dd></div></dl><p>При своевременной отмене предоплата возвращается на внутренний баланс.</p><p>При отмене менее чем за ${s.cancelHours} ч предоплата ${s.lateCancellation === "review" ? "возвращается только по решению администратора" : "не возвращается на баланс"}.</p>`}<a class="chrome" href="#/booking">Выбрать время →</a></aside></div>
+    </div><aside class="rules-booking"><span class="rules-symbol">${icon("calendar")}</span><h3>Запись и отмена</h3>${pub.paidBooking ? `<p>Бронирование — до ${money(pub.paidBooking.amount)}. Эта сумма уменьшает стоимость доступа к месту. Остаток и дополнительные позиции оплачиваются в конце сеанса.</p><p>${bookingTermsLink}</p>` : pub.bookingHold ? `<p>При записи по карте блокируем 500 ₽ до начала сеанса. За визит мастер платит в конце.</p><p>${holdTermsLink}</p>` : `<dl><div><dt>Предоплата</dt><dd>${money(s.deposit)}</dd></div><div><dt>Отмена без потери предоплаты</dt><dd>За ${s.cancelHours} ч</dd></div></dl><p>При своевременной отмене предоплата возвращается на внутренний баланс.</p><p>При отмене менее чем за ${s.cancelHours} ч предоплата ${s.lateCancellation === "review" ? "возвращается только по решению администратора" : "не возвращается на баланс"}.</p>`}<a class="chrome" href="#/booking">Выбрать время →</a></aside></div>
     <p class="manager-contact">Вопросы о студии и бронировании — ${managerLink()}.</p><details class="rules-full"><summary>Полные правила студии<svg class="rules-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2v12M2 8h12"/></svg></summary><div class="rules-full__text legal-document">${documentSections(s.rules, [], "h3")}</div></details>
   </section>`);
 }
@@ -767,8 +768,17 @@ const selectedFee = () => eligibleForOnlineBooking() && pub.paidBooking;
 const selectedHold = () => !selectedFee() && eligibleForOnlineBooking() && pub.bookingHold;
 const paidBooking = b => b.policy?.bookingPayment === "booking_fee";
 const trackedSession = b => paidBooking(b) || b.policy?.bookingPayment === "hold";
-const feeNotice = () => `Бронирование оплачивается сейчас. Доступ и дополнительные позиции — в конце сеанса. Перенести оплаченную бронь можно более чем за ${pub.paidBooking.transferHours} ч до начала.`;
-const bookingPayment = total => selectedFee() ? pub.paidBooking.amount : selectedHold() ? pub.bookingHold.amount : bookingDeposit(total);
+const feeNotice = amount => amount
+  ? `Плата за бронь уменьшает стоимость доступа к месту. Остаток и дополнительные позиции оплачиваются в конце сеанса. Перенести оплаченную бронь можно более чем за ${pub.paidBooking.transferHours} ч до начала.`
+  : "Сейчас оплата не требуется. Сумма к оплате за сеанс указана в расчёте.";
+function bookingAmounts(rate, extras) {
+  const total = rate + extras;
+  if (selectedFee()) {
+    const upfront = bookingFeeForRate(rate, pub.paidBooking.amount);
+    return { total, upfront, due: total - upfront };
+  }
+  return { total, upfront: selectedHold() ? pub.bookingHold.amount : bookingDeposit(total), due: total };
+}
 const holdNotice = () => `Заблокируем на карте ${money(pub.bookingHold.amount)}. Оплата сеанса целиком в конце. При отмене за ${pub.bookingHold.cancelHours} ч или раньше снимем блокировку автоматически.`;
 const bookingDeposit = (total) => me?.loyalty?.freeNext ? 0 : me?.role === "resident" && me.depositWaived ? 0 : me?.profile?.fullPrepay && total ? total : pub.settings.deposit;
 // Наценка за ночь или выходные из правил цен (сервер считает так же) и скидка промокода.
@@ -780,16 +790,17 @@ const adjustedRate = () => {
   return Math.max(0, Math.round((base * (100 + pct)) / 100 / 100) * 100);
 };
 const promoDiscountOf = (rate) => !promoInfo ? 0 : promoInfo.kind === "percent" ? Math.round((rate * Math.min(100, promoInfo.value)) / 100) : Math.min(rate, promoInfo.value);
+const bookingExtrasTotal = () => draft.extras.reduce(
+  (total, x) => total + (pub.catalog.find(c => c.id === x.id)?.price || 0) * x.qty,
+  0,
+);
 function receipt() {
-  const s = pub.settings,
-    rate = adjustedRate() - promoDiscountOf(adjustedRate()),
-    extras = draft.extras.reduce(
-      (a, x) =>
-        a + (pub.catalog.find((c) => c.id === x.id)?.price || 0) * x.qty,
-      0,
-    ),
-    r = pub.resources.find((x) => x.id === draft.resourceId);
-  return `<aside class="receipt"><h3>Ваша запись</h3><div class="line"><span>Город</span><span>${esc(CITY_LABELS[draft.city] || "не выбран")}</span></div><div class="line"><span>Дата</span><span>${dateLabel(draft.date + "T12:00:00+03:00")}</span></div><div class="line"><span>Время</span><span>${draft.hour === null ? "не выбрано" : draft.hour + ":00"} / ${draft.duration} ч</span></div><div class="line"><span>Место</span><span>${esc(r?.name || "не выбрано")}</span></div><div class="line"><span>${me?.loyalty?.freeNext ? "20-е посещение · аренда" : "Тариф"}</span><span>${money(rate)}</span></div><div class="line"><span>Дополнительно</span><span>${money(extras)}</span></div><div class="total">${money(rate + extras)}</div><p class="small muted">${selectedFee() ? "к оплате в конце сеанса" : "предварительная стоимость"}</p><div class="line"><span>${selectedFee() ? "Бронирование сейчас" : selectedHold() ? "Блокировка на карте" : "Предоплата сейчас"}</span><b>${money(bookingPayment(rate + extras))}</b></div><p class="small muted" style="margin-top:15px">${selectedFee() ? feeNotice() : selectedHold() ? holdNotice() : me?.depositWaived ? "Предоплата отключена. Расчёт наличными в студии." : `Из неё с баланса: ${money(Math.min(me?.balance || 0, bookingDeposit(rate + extras)))}. Остаток — после сеанса.`}</p></aside>`;
+  const base = adjustedRate(),
+    rate = base - promoDiscountOf(base),
+    extras = bookingExtrasTotal(),
+    r = pub.resources.find((x) => x.id === draft.resourceId),
+    amounts = bookingAmounts(rate, extras);
+  return `<aside class="receipt"><h3>Ваша запись</h3><div class="line"><span>Город</span><span>${esc(CITY_LABELS[draft.city] || "не выбран")}</span></div><div class="line"><span>Дата</span><span>${dateLabel(draft.date + "T12:00:00+03:00")}</span></div><div class="line"><span>Время</span><span>${draft.hour === null ? "не выбрано" : draft.hour + ":00"} / ${draft.duration} ч</span></div><div class="line"><span>Место</span><span>${esc(r?.name || "не выбрано")}</span></div><div class="line"><span>${me?.loyalty?.freeNext ? "20-е посещение · аренда" : "Тариф"}</span><span>${money(rate)}</span></div><div class="line"><span>Дополнительно</span><span>${money(extras)}</span></div><div class="total">${money(amounts.due)}</div><p class="small muted">${selectedFee() ? "к оплате в конце сеанса" : "предварительная стоимость"}</p><div class="line"><span>${selectedFee() ? "Бронирование сейчас" : selectedHold() ? "Блокировка на карте" : "Предоплата сейчас"}</span><b>${money(amounts.upfront)}</b></div><p class="small muted" style="margin-top:15px">${selectedFee() ? feeNotice(amounts.upfront) : selectedHold() ? holdNotice() : me?.depositWaived ? "Предоплата отключена. Расчёт наличными в студии." : `Из неё с баланса: ${money(Math.min(me?.balance || 0, bookingDeposit(rate + extras)))}. Остаток — после сеанса.`}</p></aside>`;
 }
 function calendarHTML() {
   const [y, m] = month.split("-").map(Number),
@@ -875,11 +886,9 @@ function bookingPage() {
   }
   if (draft.step === 3) {
     const base = adjustedRate(), discount = promoDiscountOf(base), rate = base - discount,
-      extra = draft.extras.reduce(
-        (a, x) => a + pub.catalog.find((c) => c.id === x.id).price * x.qty,
-        0,
-      );
-    body = `<h2>Всё верно?</h2><div class="note-paper booking-review"><h3>${dateLabel(draft.date + "T12:00:00+03:00")} · ${bookingTimeRange(draft.hour, draft.duration)}</h3><p>${esc(CITY_LABELS[draft.city])} · ${esc(pub.resources.find((r) => r.id === draft.resourceId)?.name)}</p><p>До ${draft.duration} часов · ${money(base)}${slotPercent() ? ` <small class="muted">(${slotPercent() > 0 ? "наценка" : "скидка"} ${Math.abs(slotPercent())}% за ночь/выходной)</small>` : ""}</p>${discount ? `<p>Промокод ${esc(promoInfo.code)} · −${money(discount)}</p>` : ""}${draft.extras.map((x) => `<p class="small">${esc(pub.catalog.find((c) => c.id === x.id).name)} × ${x.qty}</p>`).join("")}<div class="booking-review__total"><span>${selectedFee() ? "К оплате в конце сеанса" : "Полная стоимость"}</span><strong>${money(rate + extra)}</strong></div><div class="booking-review__payment"><span>${selectedFee() ? "Бронирование сейчас" : selectedHold() ? "Блокировка на карте" : me?.profile?.fullPrepay ? "Полная предоплата" : "Предоплата"}</span><strong>${money(bookingPayment(rate + extra))}</strong></div><p class="booking-review__split"><small>${selectedFee() ? `Всего по двум услугам ${money(rate + extra + pub.paidBooking.amount)}` : selectedHold() ? "Сумма временно недоступна на карте. Снимем блокировку при начале сеанса." : me?.depositWaived ? "Предоплата отключена. Расчёт наличными в студии." : `С баланса ${money(Math.min(me?.balance || 0, bookingDeposit(rate + extra)))}, картой ${money(Math.max(0, bookingDeposit(rate + extra) - (me?.balance || 0)))}`}</small></p></div>${me && !me.loyalty?.freeNext ? `<form class="pro-promo" id="promo-form"><label class="field"><span>Промокод или сертификат</span><input name="code" value="${esc(promoInfo?.code || "")}" maxlength="32" autocomplete="off"></label><div class="pro-promo__actions"><button type="submit" class="chrome">${promoInfo ? "Обновить" : "Применить"}</button>${promoInfo ? '<button type="button" class="chrome" id="promo-clear">Убрать</button>' : ""}</div></form>` : ""}<p class="small muted">${selectedFee() ? feeNotice() : selectedHold() ? holdNotice() : me?.depositWaived ? `Отмените запись заранее, не менее чем за ${s.cancelHours} ч.` : `При отмене не менее чем за ${s.cancelHours} ч предоплата возвращается на внутренний баланс. При отмене менее чем за ${s.cancelHours} ч предоплата ${s.lateCancellation === "review" ? "возвращается только по решению администратора" : "не возвращается на баланс"}.`}</p>${!me ? '<p class="booking-login-action"><a class="chrome" href="#/login" id="booking-login">Войти, чтобы продолжить →</a></p>' : `<label class="check"><input id="booking-agree" type="checkbox"><span>Принимаю <a href="#/safety" target="_blank" rel="noopener">правила студии</a>, <a href="#/legal/${selectedFee() ? "booking-fee" : selectedHold() ? "booking-hold" : "booking"}" target="_blank" rel="noopener">условия бронирования</a> и <a href="#/legal/offer" target="_blank" rel="noopener">оферту</a></span></label>`}`;
+      extra = bookingExtrasTotal();
+    const amounts = bookingAmounts(rate, extra);
+    body = `<h2>Всё верно?</h2><div class="note-paper booking-review"><h3>${dateLabel(draft.date + "T12:00:00+03:00")} · ${bookingTimeRange(draft.hour, draft.duration)}</h3><p>${esc(CITY_LABELS[draft.city])} · ${esc(pub.resources.find((r) => r.id === draft.resourceId)?.name)}</p><p>До ${draft.duration} часов · ${money(base)}${slotPercent() ? ` <small class="muted">(${slotPercent() > 0 ? "наценка" : "скидка"} ${Math.abs(slotPercent())}% за ночь/выходной)</small>` : ""}</p>${discount ? `<p>Промокод ${esc(promoInfo.code)} · −${money(discount)}</p>` : ""}${draft.extras.map((x) => `<p class="small">${esc(pub.catalog.find((c) => c.id === x.id).name)} × ${x.qty}</p>`).join("")}<div class="booking-review__total"><span>${selectedFee() ? "К оплате в конце сеанса" : "Полная стоимость"}</span><strong>${money(amounts.due)}</strong></div><div class="booking-review__payment"><span>${selectedFee() ? "Бронирование сейчас" : selectedHold() ? "Блокировка на карте" : me?.profile?.fullPrepay ? "Полная предоплата" : "Предоплата"}</span><strong>${money(amounts.upfront)}</strong></div><p class="booking-review__split"><small>${selectedFee() ? `Всего ${money(amounts.total)}` : selectedHold() ? "Сумма временно недоступна на карте. Снимем блокировку при начале сеанса." : me?.depositWaived ? "Предоплата отключена. Расчёт наличными в студии." : `С баланса ${money(Math.min(me?.balance || 0, bookingDeposit(rate + extra)))}, картой ${money(Math.max(0, bookingDeposit(rate + extra) - (me?.balance || 0)))}`}</small></p></div>${me && !me.loyalty?.freeNext ? `<form class="pro-promo" id="promo-form"><label class="field"><span>Промокод или сертификат</span><input name="code" value="${esc(promoInfo?.code || "")}" maxlength="32" autocomplete="off"></label><div class="pro-promo__actions"><button type="submit" class="chrome">${promoInfo ? "Обновить" : "Применить"}</button>${promoInfo ? '<button type="button" class="chrome" id="promo-clear">Убрать</button>' : ""}</div></form>` : ""}<p class="small muted">${selectedFee() ? feeNotice(amounts.upfront) : selectedHold() ? holdNotice() : me?.depositWaived ? `Отмените запись заранее, не менее чем за ${s.cancelHours} ч.` : `При отмене не менее чем за ${s.cancelHours} ч предоплата возвращается на внутренний баланс. При отмене менее чем за ${s.cancelHours} ч предоплата ${s.lateCancellation === "review" ? "возвращается только по решению администратора" : "не возвращается на баланс"}.`}</p>${!me ? '<p class="booking-login-action"><a class="chrome" href="#/login" id="booking-login">Войти, чтобы продолжить →</a></p>' : `<label class="check"><input id="booking-agree" type="checkbox"><span>Принимаю <a href="#/safety" target="_blank" rel="noopener">правила студии</a>, <a href="#/legal/${selectedFee() ? "booking-fee" : selectedHold() ? "booking-hold" : "booking"}" target="_blank" rel="noopener">условия бронирования</a> и <a href="#/legal/offer" target="_blank" rel="noopener">оферту</a></span></label>`}`;
   }
   return win(
     "Rent a workspace",
@@ -1096,7 +1105,13 @@ async function mountBooking() {
       if (draft.step === 3) {
         if (!$("#booking-agree")?.checked)
           throw Error("Подтвердите условия бронирования");
-        bookingResult = await api("/bookings", "POST", { ...draft, promo: promoInfo?.code || undefined, bookingTermsVersion: selectedFee()?.version || selectedHold()?.version });
+        const base = adjustedRate();
+        const amounts = bookingAmounts(base - promoDiscountOf(base), bookingExtrasTotal());
+        bookingResult = await api("/bookings", "POST", {
+          ...draft, promo: promoInfo?.code || undefined,
+          bookingTermsVersion: selectedFee()?.version || selectedHold()?.version,
+          ...(selectedFee() ? { expectedBookingFee:amounts.upfront, expectedBookingTotal:amounts.total } : {}),
+        });
         promoInfo = null;
         draft.step = 0;
         draft.resourceId = null;
@@ -1173,7 +1188,7 @@ async function paymentPage(id) {
         <div class="payment-sheet__summary"><span class="eyebrow">Платёж № ${p.id.slice(0, 8)}</span><h2>${money(p.amount)}</h2><p>${paymentLabels[p.kind]}</p></div>
         <dl class="payment-booking"><div><dt>Студия</dt><dd>${esc(CITY_LABELS[p.city] || p.city)} · ${esc(p.resource_name)}</dd></div><div><dt>Сеанс</dt><dd>${dateLabel(p.starts_at)} · ${timeLabel(p.starts_at)}—${timeLabel(p.ends_at)} (МСК)</dd></div></dl>
         ${p.kind === "hold" ? `<p>500 ₽ временно блокируются на карте. За сеанс вы заплатите отдельно в конце. ${holdTermsLink}</p>` : ""}
-        ${p.kind === "booking_fee" ? `<p>Оплата закрепляет выбранное время. Доступ к месту оплачивается отдельно в конце сеанса. ${bookingTermsLink}</p>` : ""}
+        ${p.kind === "booking_fee" ? `<p>Оплата закрепляет выбранное время. ${p.policy?.bookingTermsVersion === "paid-booking-v2" ? "Эта сумма уменьшает стоимость доступа к месту. Остаток оплачивается в конце сеанса." : "Доступ к месту оплачивается отдельно в конце сеанса."} ${bookingTermsLink}</p>` : ""}
         ${breakdown}
         ${expenseLines(items)}
         ${upgrade}
@@ -2795,7 +2810,7 @@ function legalPage(key) {
       ? `<p>Для записей с блокировкой 500 ₽. <a href="#/legal/offer">Открыть основную оферту</a></p>${documentSections(pub.bookingTerms,[])}`
       : bookingKey === "booking"
       ? '<p>Стоимость, способ подтверждения записи и правила отмены указаны в <a href="#/legal/offer">оферте</a> и при оформлении.</p>'
-      : `${key === "offer" ? '<p>Если при оформлении указана отдельная плата 500 ₽, действуют <a href="#/legal/booking-fee">условия платного бронирования</a>. Для этих записей положения ниже о предоплате и внутреннем балансе не применяются. Для записей с блокировкой действуют <a href="#/legal/booking-hold">условия блокировки на карте</a>.</p>' : ""}${documentSections(s[key === "data" ? "consent" : key],headings[key])}`;
+      : `${key === "offer" ? '<p>Если при оформлении указана плата за бронирование, действуют <a href="#/legal/booking-fee">условия платного бронирования</a>. Для этих записей положения ниже о предоплате и внутреннем балансе не применяются. Для записей с блокировкой действуют <a href="#/legal/booking-hold">условия блокировки на карте</a>.</p>' : ""}${documentSections(s[key === "data" ? "consent" : key],headings[key])}`;
   return win(titles[key] || "Документы", `<article class="prose legal-document">${intro}${contacts}${["info","offer"].includes(key)?bank:""}</article>`, legalReturnRoute.slice(2));
 }
 let lastRenderKey = "";

@@ -62,7 +62,10 @@ test("paid booking keeps one payment across transfer, then bills time and produc
   const date = new Date(Date.now()+4*86400000).toISOString().slice(0,10);
   const payload = {resourceId:first.id,date,hour:10,duration:3,extras:[]};
   await api("/bookings",payload,409);
-  const create = (hour = 10) => api("/bookings",{...payload,hour,bookingTermsVersion:pub.paidBooking.version},201);
+  const quoteAtFullPrice = { bookingTermsVersion: pub.paidBooking.version, expectedBookingFee: 50000 };
+  const create = (hour = 10) => api("/bookings", {
+    ...payload, ...quoteAtFullPrice, hour, expectedBookingTotal: pub.settings.rates.guest[3],
+  }, 201);
   const booked = await create(), path = "/bookings/" + booked.bookingId;
   const fee = await checkout(booked.paymentId);
   assert.equal(fee.capture,true);
@@ -82,6 +85,7 @@ test("paid booking keeps one payment across transfer, then bills time and produc
       test:true, charge:state || "unreported", refund:null,
     });
   }
+  assert.equal(original.rate, pub.settings.rates.guest[3] - 50000);
   assert.equal(original.deposit,0);
   assert.equal(original.balance_used,0);
   await api(path+"/transfer",{},404,adminCookie);
@@ -114,6 +118,7 @@ test("paid booking keeps one payment across transfer, then bills time and produc
   assert.equal(final.amount.value,(session.total/100).toFixed(2));
   assert.deepEqual(final.receipt.items.map(i => [i.description,i.payment_subject,i.payment_mode]),
     [["Доступ к рабочему месту, 9 ч","service","full_payment"],["Картридж","commodity","full_payment"]]);
+  assert.equal(final.receipt.items[0].amount.value, ((original.rate + quote.rate) / 100).toFixed(2));
   await successful(final);
   assert.equal((await bookings(booked.bookingId)).status,"completed");
 
@@ -135,4 +140,48 @@ test("paid booking keeps one payment across transfer, then bills time and produc
   assert.equal((await bookings(late.bookingId)).status,"expired");
   assert.equal(refunds.size,2);
   assert.equal((await api("/bookings")).ledger.length,0);
+
+  const fullPrice = await api("/bookings", {
+    ...payload, date: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+    ...quoteAtFullPrice, duration: 6, expectedBookingTotal: 350000,
+  }, 201);
+  assert.equal((await bookings(fullPrice.bookingId)).total, 300000);
+  assert.equal((await payment(fullPrice.paymentId)).amount, 50000);
+
+  const savedFlag = process.env.OFFICE_LOW_BOOKING_PRICES;
+  process.env.OFFICE_LOW_BOOKING_PRICES = "1";
+  t.after(() => {
+    if (savedFlag === undefined) delete process.env.OFFICE_LOW_BOOKING_PRICES;
+    else process.env.OFFICE_LOW_BOOKING_PRICES = savedFlag;
+  });
+  const testPublic = await api("/public");
+  assert.equal(testPublic.paidBooking.amount, 100);
+  assert.deepEqual(testPublic.settings.rates, pub.settings.rates);
+  assert.deepEqual(testPublic.bookingRates, {
+    guest: { 3: 200, 6: 200, 12: 200 },
+    resident: { 3: 200, 6: 200, 12: 200 },
+  });
+
+  const lowPayload = {
+    ...payload, date: new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10),
+    duration: 12, bookingTermsVersion: testPublic.paidBooking.version,
+  };
+  await api("/bookings", { ...lowPayload, expectedBookingFee: 50000, expectedBookingTotal: 500000 }, 409);
+  const low = await api("/bookings", {
+    ...lowPayload, expectedBookingFee: 100, expectedBookingTotal: 200,
+  }, 201);
+  const lowPath = "/bookings/" + low.bookingId;
+  const lowFee = await checkout(low.paymentId);
+  assert.equal(lowFee.amount.value, "1.00");
+  assert.equal(lowFee.receipt.items[0].amount.value, "1.00");
+  await successful(lowFee);
+
+  await db.query("UPDATE bookings SET starts_at=now()-interval '1 minute',ends_at=now()+interval '1 minute' WHERE id=$1", [low.bookingId]);
+  await api(lowPath + "/start", {});
+  const lowInvoice = await api(lowPath + "/finish", { expectedTotal: 100 });
+  const lowFinal = await checkout(lowInvoice.paymentId);
+  assert.equal(lowFinal.amount.value, "1.00");
+  assert.equal(lowFinal.receipt.items[0].amount.value, "1.00");
+  await successful(lowFinal);
+  assert.equal((await bookings(low.bookingId)).status, "completed");
 });

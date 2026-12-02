@@ -13,7 +13,8 @@ import {imageSrc} from "./site-media.js";
 import {createInvoice} from "./invoicing.js";
 import {bookingTerms, bookingTermsVersion, holdAmount, holdCancelHours, holdDays, paidBookingTerms} from "./booking-terms.js";
 import {checkoutEnabled, holdEnabled, paidBookingEnabled, holdBooking, sessionBooking, releaseBookingHold, sessionRoutes} from "./booking-sessions.js";
-import {bookingFee, transferHours, paidBookingVersion, paidBooking, bookingTransferRoutes, hasBookingOverlap} from "./paid-booking.js";
+import {currentBookingFee, lowBookingPrices, lowCityRates, transferHours, paidBookingVersion, paidBooking, bookingTransferRoutes, hasBookingOverlap} from "./paid-booking.js";
+import {bookingFeeForRate} from "../js/booking-pricing.js";
 import {checkoutReceipt, supportsOnlineReceipt} from "./checkout-receipt.js";
 import { fiscalDrafts, fiscalExample } from "./fiscal-drafts.js";
 import {addBookingExpenses} from "./booking-expenses.js";
@@ -346,7 +347,8 @@ export async function createApp(db) {
         !!process.env.TELEGRAM_CLIENT_SECRET,
       paymentEnabled: checkoutEnabled(s),
       bookingHold: holdEnabled(s) ? { amount:holdAmount, days:holdDays, cancelHours:holdCancelHours, version:bookingTermsVersion } : null,
-      paidBooking: paidBookingEnabled(s) ? { amount:bookingFee, transferHours, version:paidBookingVersion } : null,
+      paidBooking: paidBookingEnabled(s) ? { amount:currentBookingFee(), transferHours, version:paidBookingVersion } : null,
+      ...(lowBookingPrices() ? { bookingRates: lowCityRates } : {}),
       paidBookingTerms,
       bookingTerms,
     });
@@ -631,6 +633,7 @@ export async function createApp(db) {
   });
   app.get("/api/availability", async (req, res) => {
     const s = await settings(),
+      priceRules = lowBookingPrices() ? {} : s.priceRules,
       date = String(req.query.date || ""),
       duration = Number(req.query.duration || 3),
       city = validCity(String(req.query.city || "spb"));
@@ -658,7 +661,7 @@ export async function createApp(db) {
         const free = [];
         for (const r of resources)
           if (resourceOpen(r, date, hour, duration) && await available(q, r.id, ...range)) free.push(r.id);
-        const price = priceAdjust(100, date, hour, s.priceRules);
+        const price = priceAdjust(100, date, hour, priceRules);
         result.push({ hour, free, pricePercent: price.percent });
       }
       const n = await one(
@@ -701,17 +704,19 @@ export async function createApp(db) {
       const fullPrepay = u.profile?.fullPrepay === true && !cash;
       const bonus = await loyalty(q, u.id);
       const eligible = !manual && !cash && !fullPrepay && !bonus.freeNext;
-      const fee = eligible && paidBookingEnabled(s);
-      const hold = eligible && !fee && holdEnabled(s);
-      if (fee || hold) {
-        if (req.body.bookingTermsVersion !== (fee ? paidBookingVersion : bookingTermsVersion))
+      const feeOffer = eligible && paidBookingEnabled(s);
+      const hold = eligible && !feeOffer && holdEnabled(s);
+      if (feeOffer || hold) {
+        if (req.body.bookingTermsVersion !== (feeOffer ? paidBookingVersion : bookingTermsVersion))
           fail("Откройте условия бронирования и подтвердите актуальную редакцию", 409);
         if (hold && +new Date(start) > Date.now() + holdDays * 86400000)
           fail("С блокировкой на карте можно бронировать на пять суток вперёд", 409);
         if (await hasBookingOverlap(q, u.id, start, end))
           fail("У вас уже есть запись на это время", 409);
       }
-      const rates = cityRates(s, r.city)[u.role];
+      const lowPrices = !manual && lowBookingPrices();
+      const rates = (lowPrices ? lowCityRates : cityRates(s, r.city))[u.role];
+      const priceRules = lowPrices ? {} : s.priceRules;
       const extras = [];
       if (!Array.isArray(req.body.extras) || req.body.extras.length > 30)
         fail("Проверьте доп. опции");
@@ -725,7 +730,7 @@ export async function createApp(db) {
           [item.id],
         );
         if (!x) fail("Позиция больше недоступна");
-        if ((fee || hold) && !supportsOnlineReceipt(x,s.mode)) fail("Товар пока не подключён к онлайн-чекам",409);
+        if ((feeOffer || hold) && !supportsOnlineReceipt(x,s.mode)) fail("Товар пока не подключён к онлайн-чекам",409);
         const qty = integer(
           item.qty,
           1,
@@ -749,7 +754,7 @@ export async function createApp(db) {
         });
       }
       // Надбавки за ночь и выходные, затем промокод (только на аренду, не на услуги).
-      const adjusted = priceAdjust(rates[duration], req.body.date, Number(req.body.hour), s.priceRules);
+      const adjusted = priceAdjust(rates[duration], req.body.date, Number(req.body.hour), priceRules);
       let promo = null, discount = 0;
       if (req.body.promo && !bonus.freeNext) {
         const code = normalizePromoCode(req.body.promo);
@@ -759,11 +764,16 @@ export async function createApp(db) {
         discount = promoDiscount(promo, adjusted.rate);
         await q.query("UPDATE promo_codes SET used=used+1 WHERE code=$1", [code]);
       }
-      const rate = bonus.freeNext ? 0 : Math.max(0, adjusted.rate - discount),
+      const grossRate = bonus.freeNext ? 0 : adjusted.rate - discount,
+        bookingFee = feeOffer ? bookingFeeForRate(grossRate, currentBookingFee()) : 0,
+        fee = bookingFee > 0,
+        rate = grossRate - bookingFee,
         total = rate + extras.reduce((a, x) => a + x.price * x.qty, 0),
-        deposit = fee || hold || cash || bonus.freeNext ? 0 : fullPrepay ? total : Math.min(s.deposit, total),
+        deposit = feeOffer || hold || cash || bonus.freeNext ? 0 : fullPrepay ? total : Math.min(s.deposit, total),
         used = manual ? 0 : Math.min(u.balance, deposit),
         id = uuid();
+      if (feeOffer && (req.body.expectedBookingFee !== bookingFee || req.body.expectedBookingTotal !== total + bookingFee))
+        fail("Стоимость изменилась. Обновите страницу и проверьте суммы перед бронированием", 409);
       await q.query(
         "INSERT INTO bookings(id,user_id,resource_id,starts_at,ends_at,tariff,rate,extras,total,balance_used,status,expires_at,deposit) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',CASE WHEN $12 THEN LEAST($4,now()+interval '15 minutes') ELSE now()+interval '15 minutes' END,$11)",
         [
@@ -787,8 +797,8 @@ export async function createApp(db) {
         JSON.stringify({
           cancelHours: fee ? transferHours : hold ? holdCancelHours : s.cancelHours,
           lateCancellation: fee || hold ? "review" : s.lateCancellation,
-          ...(fee ? { bookingPayment:"booking_fee", bookingTermsVersion:paidBookingVersion, bookingFee, extensionPriceRules:s.priceRules } : {}),
-          ...(hold ? { bookingPayment:"hold", bookingTermsVersion, extensionPriceRules:s.priceRules } : {}),
+          ...(fee ? { bookingPayment:"booking_fee", bookingTermsVersion:paidBookingVersion, bookingFee, extensionPriceRules:priceRules } : {}),
+          ...(hold ? { bookingPayment:"hold", bookingTermsVersion, extensionPriceRules:priceRules } : {}),
           rates,
           city: r.city,
           rulesVersion: s.rulesVersion,
