@@ -16,33 +16,67 @@
 <link rel="stylesheet" href="css/ios5.css">
 <link rel="stylesheet" href="css/final-touches.css">
 <link rel="stylesheet" href="css/monochrome.css">
+<link rel="stylesheet" href="css/ios4.css">
 </head>
 <body>
 <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <symbol id="ui-arrow-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="ui-arrow-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="ui-arrow-up-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-  <symbol id="ui-chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="ui-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="ui-arrow-right" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m8.2 3 10 9-10 9-2.4-2.7 7-6.3-7-6.3Z"/></symbol>
+  <symbol id="ui-arrow-left" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m15.8 3 2.4 2.7-7 6.3 7 6.3L15.8 21 5.8 12Z"/></symbol>
+  <symbol id="ui-arrow-up-right" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4h13v13h-3.5V10L6 20.5 3.5 18 14 7.5H7Z"/></symbol>
+  <symbol id="ui-chevron-left" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m15.8 3 2.4 2.7-7 6.3 7 6.3L15.8 21 5.8 12Z"/></symbol>
+  <symbol id="ui-chevron-right" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m8.2 3 10 9-10 9-2.4-2.7 7-6.3-7-6.3Z"/></symbol>
   <symbol id="ui-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
   <symbol id="ui-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
-  <symbol id="ui-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.2 6M4 5v6h6"/></symbol>
-  <symbol id="ui-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+  <symbol id="ui-reset" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 2.7v8.5h8.5L9.2 8a6.3 6.3 0 1 1-3.3 7.8l-2.7 1.1A9.2 9.2 0 1 0 7 5.9Z"/></symbol>
+  <symbol id="ui-sun" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM3.4 4.8l1.4-1.4 2.8 2.8-1.4 1.4zM16.4 17.8l1.4-1.4 2.8 2.8-1.4 1.4zM3.4 19.2l2.8-2.8 1.4 1.4-2.8 2.8zM16.4 6.2l2.8-2.8 1.4 1.4-2.8 2.8zM12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 1 0 0-11Z"/></symbol>
   <symbol id="ui-moon" viewBox="0 0 24 24"><path d="M20.4 15.4A8.6 8.6 0 0 1 8.6 3.6 8.8 8.8 0 1 0 20.4 15.4Z"/></symbol>
   <symbol id="ui-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="ui-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 4h2"/></symbol>
   <symbol id="ui-history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></symbol>
   <symbol id="ui-edit" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8a2 2 0 0 0-4-4L4 16Zm10-10 4 4"/></symbol>
   <symbol id="ui-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></symbol>
-  <symbol id="ui-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></symbol>
+  <symbol id="ui-user" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9ZM3 21v-2c0-4.3 4.2-6.6 9-6.6s9 2.3 9 6.6v2Z"/></symbol>
 </svg>
 
 <!-- ========== шапка: бегущая строка + логотип одним корпусом ========== -->
-<svg class="header-shadow" id="headerShadow" aria-hidden="true" focusable="false"><path id="headerShadowPath"></path></svg>
+<svg class="header-shadow" id="headerShadow" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="headerShadowFilter" x="-10%" y="-40%" width="120%" height="180%">
+      <feDropShadow dy="5" stdDeviation="8" result="shadow"/>
+      <feComposite in="shadow" in2="SourceAlpha" operator="out"/>
+      <feGaussianBlur stdDeviation="1"/>
+    </filter>
+  </defs>
+  <path id="headerShadowPath"></path>
+</svg>
 <div class="header" id="siteHeader">
   <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="menu loginPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="menuMorphPath" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="header__glass" aria-hidden="true"></div>
   <svg class="header__shape" aria-hidden="true" focusable="false">
-    <path id="headerShapePath"></path>
+    <defs>
+      <clipPath id="headerGlassClip"><use href="#headerShapePath"/></clipPath>
+      <mask id="headerDepthMask">
+        <rect width="100%" height="200%" fill="white"/>
+        <use href="#headerShapePath" fill="black"/>
+      </mask>
+      <filter id="headerDepthSoftness">
+        <feGaussianBlur stdDeviation="1.5"/>
+      </filter>
+      <linearGradient id="barFinish" x2="0" y2="1">
+        <stop class="header-glass-shine"/><stop offset=".23" class="header-glass-shine"/><stop offset=".75" class="header-glass-face"/><stop offset="1" class="header-glass-lower-glint"/>
+      </linearGradient>
+      <linearGradient id="headerBevel" x2="0" y2="1">
+        <stop class="header-rim-light"/><stop offset=".31" class="header-rim-reflection"/><stop offset=".63" stop-color="white" stop-opacity=".15"/><stop offset="1" class="header-rim-reflection"/>
+      </linearGradient>
+      <linearGradient id="headerSide" x2="1" y2="0">
+        <stop class="header-side-light"/><stop offset=".48" class="header-side-light"/><stop offset="1" class="header-side-tone"/>
+      </linearGradient>
+    </defs>
+    <g filter="url(#headerDepthSoftness)">
+      <g mask="url(#headerDepthMask)"><use class="header__depth" href="#headerShapePath"/></g>
+    </g>
+    <g class="header__surface"><path id="headerShapePath"></path></g>
+    <use class="header__bevel" href="#headerShapePath"/>
   </svg>
 
   <header class="fringe">
@@ -75,8 +109,21 @@
 <!-- ============ правая колонка ============ -->
 <aside class="rail">
   <nav class="menu" id="menu">
+    <div class="menu__glass" aria-hidden="true"></div>
     <svg class="menu__shape" aria-hidden="true" focusable="false">
-      <path id="menuShapePath"></path>
+      <defs>
+        <clipPath id="menuGlassClip"><use href="#menuShapePath"/></clipPath>
+        <mask id="menuDepthMask">
+          <rect width="100%" height="200%" fill="white"/>
+          <use href="#menuShapePath" fill="black"/>
+        </mask>
+      </defs>
+      <use class="menu__shadow" href="#menuShapePath"/>
+      <g filter="url(#headerDepthSoftness)">
+        <g mask="url(#menuDepthMask)"><use class="menu__depth" href="#menuShapePath"/></g>
+      </g>
+      <g class="menu__surface"><path id="menuShapePath"></path></g>
+      <use class="menu__bevel" href="#menuShapePath"/>
     </svg>
     <div class="menu__title"><span data-i18n="menu.title">Menu:</span></div>
     <ul class="menu__list" id="menuList"></ul>
@@ -88,7 +135,7 @@
 <div class="site-bottom">
   <div class="rent-slider" id="rentSlider">
     <span class="rent-slider__hit-area" aria-hidden="true"></span>
-    <span class="rent-slider__label" aria-hidden="true">slide to rent a workspace</span>
+    <span class="rent-slider__label" aria-hidden="true" data-keep-case><span class="rent-slider__text">slide for booking</span></span>
     <button class="rent-slider__thumb" id="rentSliderThumb" type="button" role="slider" aria-label="Потяните вправо, чтобы забронировать место" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Перетащите вправо" tabindex="0"><svg class="ui-icon"><use href="#ui-arrow-right"></use></svg></button>
   </div>
 

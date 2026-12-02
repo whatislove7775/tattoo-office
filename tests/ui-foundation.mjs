@@ -13,7 +13,10 @@ try{
     const cookie=page.locator('#cookieNotice');await cookie.waitFor({state:'visible'});
     const geometry=await cookie.evaluate(el=>{const r=el.getBoundingClientRect(),slider=document.querySelector('#rentSlider').getBoundingClientRect();return {center:r.x+r.width/2,left:r.left,right:r.right,bottom:r.bottom,sliderTop:slider.top};});
     assert.ok(Math.abs(geometry.center-width/2)<1);assert.ok(geometry.left>=0&&geometry.right<=width);
-    if(width<=700)assert.ok(geometry.sliderTop-geometry.bottom>=13,'Cookie notice must sit above slider');
+    if(width<=700){
+      assert.ok(geometry.sliderTop-geometry.bottom>=13,'Cookie notice must sit above slider');
+      assert(await page.locator('.site-bottom .foot').evaluate(el=>el.getBoundingClientRect().top>=innerHeight),'Home footer follows the artist cards');
+    }
     for(const theme of ['light','dark']) {
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.waitForTimeout(400);
       const textColor=await page.locator('#cookieNotice a').evaluate(a=>getComputedStyle(a).color);assert.equal(textColor,theme==='light'?'rgb(23, 23, 23)':'rgb(243, 243, 243)');
@@ -22,7 +25,7 @@ try{
   }
   await page.evaluate(()=>document.documentElement.dataset.theme='light');
   const people=await page.locator('.ranking-users-path').getAttribute('d');await page.locator('.ranking-launch').hover();
-  await page.waitForFunction(async()=>{const {canonicalD}=await import('/js/vendor/morphicons/dom.js');return document.querySelector('.ranking-users-path').getAttribute('d')===canonicalD('M5 12h14M12 5l7 7-7 7');});
+  await page.waitForFunction(async()=>{const {canonicalD}=await import('/js/vendor/morphicons/dom.js');return document.querySelector('.ranking-users-path').getAttribute('d')===canonicalD('M2.5 10h11V4l9 8-9 8v-6h-11Z');});
   await page.mouse.move(700,300);await page.waitForFunction(d=>document.querySelector('.ranking-users-path').getAttribute('d')===d,people);
   await page.locator('#cookieNotice a').click();await page.waitForURL('**/#/legal/privacy');await page.locator('.prose').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('to.cookieConsent')),null,'Opening policy must not accept cookies');
@@ -34,41 +37,74 @@ try{
   await page.goto(base+'/#/signup/master');await page.locator('#auth-form').waitFor();
   assert.match(await page.locator('#auth-form button[type=submit]').innerText(),/Создать Tattoo Office Pass/);
   await page.locator('[name=name]').fill('Тестовый Мастер');await page.locator('[name=email]').fill('ui-master@test.invalid');await page.locator('[name=password]').fill('Only-test-password-2026');await page.locator('[name=rules]').check();await page.locator('[name=consent]').check();await page.locator('#auth-form button[type=submit]').click();
-  await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-public-profile').waitFor();
+  await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-nav').waitFor();await page.locator('[data-cabtab=profile]').click();await page.locator('.own-profile').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const mobilePanel=await page.evaluate(()=>[document.querySelector('#stage'),document.querySelector('#rentSlider'),document.querySelector('.site-bottom .foot')].map((el,i)=>i===0?el.getBoundingClientRect().bottom:el.getBoundingClientRect().top));
+  assert.ok(mobilePanel[0]>=831,'The profile panel fills the first screen up to its lower inset');
+  assert(mobilePanel.slice(1).every(y=>y>=844),'The slider and footer start below the first screen');
+  await page.setViewportSize({width:1440,height:1000});
   const ownId=(await (await context.request.get(base+'/api/me')).json()).user.publicProfileId;
   const ownUrl=base+'/#/master/'+ownId;
-  assert.equal(await page.locator('.master-pass__link').getAttribute('href'),'#/master/'+ownId);
+  assert.equal(await page.locator('[data-profile-page-link]').getAttribute('href'),'#/master/'+ownId);
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
-  await page.locator('[data-copy-master-pass]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),ownUrl);
-  const [ownPreview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:/Посмотреть профиль/}).click()]);
-  await ownPreview.locator('.master__name').waitFor();assert.match(await ownPreview.locator('.master__name').innerText(),/Тестовый Мастер/);await ownPreview.close();
-  await page.locator('[data-cabtab=profile]').click();await page.locator('#profile-form').waitFor();
-  assert.equal(await page.locator('#profile-form [name=status]').getAttribute('placeholder'),'Сочная милфа 300 м от вас');
-  await page.locator('#profile-form [name=city]').selectOption('СПБ',{force:true});await page.locator('#profile-form [name=birthDate]').fill((new Date().getUTCFullYear()-30)+'-01-01');await page.locator('#profile-form [name=experience]').fill('8 лет');await page.locator('#profile-form [name=bio]').fill('Описание из личного кабинета.');assert.equal(await page.locator('#profile-form [name=bookingLink],#profile-form [name=accent]').count(),0);const avatarChooser=await Promise.all([page.waitForEvent('filechooser'),page.locator('#avatar-choose').click()]);await avatarChooser[0].setFiles('assets/interior/4.jpg');await page.waitForFunction(()=>document.querySelector('#profile-form [name=avatar]').value.startsWith('data:image/jpeg'));await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/me')&&r.request().method()==='PATCH'),page.locator('#profile-form button[type=submit]').click()]);await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Личное дело сохранено');
-  assert.equal(await page.locator('.cabinet-content #profile-gallery').count(),0,'Portfolio must not appear in personal details');assert.equal(await page.locator('.own-profile .master-profile .master__name').count(),1,'Cabinet shows the profile like the public page');
+  await page.locator('[data-share-master-pass]').click();await page.locator('[data-qr-master-pass]').click();await page.locator('#master-share-qr img').waitFor();await page.locator('[data-copy-master-pass]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),ownUrl);
+  const [ownPreview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:/Открыть публичную страницу/}).click()]);
+  await ownPreview.locator('.master__name').waitFor();
+  const publicTabs=ownPreview.locator('.section-head .tabs [data-tab]');
+  assert.deepEqual((await publicTabs.allInnerTexts()).map(s=>s.replace(/\s+/g,' ')),['Работы','Эскизы','О себе']);
+  const publicDraft=ownPreview.locator('.section-head .tabs [data-tab=drafts]');
+  await publicDraft.click();await publicDraft.focus();
+  assert.equal(await publicDraft.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pointer selection has no focus outline');
+  await ownPreview.keyboard.press('Tab');await publicDraft.focus();
+  assert.equal(await publicDraft.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Keyboard focus has a visible outline');
+  assert.match(await ownPreview.locator('.master__name').innerText(),/Тестовый Мастер/);await ownPreview.close();
+  assert.equal(await page.locator('.cabinet-nav, .cabinet-person, #profile-form').count(),0,'Profile is a separate screen with one identity');
+  await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+  await page.getByRole('dialog',{name:'Редактировать профиль'}).waitFor();
+  await page.locator('#profile-form [name=city]').selectOption('СПБ',{force:true});await page.locator('#profile-form [name=birthDate]').fill((new Date().getUTCFullYear()-30)+'-01-01');await page.locator('#profile-form [name=experience]').fill('8 лет');await page.locator('#profile-form [name=bio]').fill('Описание из личного кабинета.');assert.equal(await page.locator('#profile-form [name=bookingLink],#profile-form [name=accent]').count(),0);const avatarChooser=await Promise.all([page.waitForEvent('filechooser'),page.locator('#avatar-choose').click()]);await avatarChooser[0].setFiles('assets/interior/4.jpg');await page.waitForFunction(()=>document.querySelector('#profile-form [name=avatar]').value.startsWith('data:image/jpeg'));await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/me')&&r.request().method()==='PATCH'),page.locator('#profile-form button[type=submit]').click()]);await page.waitForFunction(()=>document.querySelector('#notice').textContent==='Профиль сохранён');
+  await page.locator('#dialog').waitFor({state:'hidden'});
+  assert.equal(await page.locator('.own-profile__person h2').count(),1);
+  assert.match(await page.locator('.own-profile__person p').innerText(),/Санкт-Петербург/);
+  const tabs=page.getByRole('tablist',{name:'Публичная страница'});
+  await tabs.getByRole('tab',{name:'Работы'}).press('ArrowRight');
+  const draftTab=tabs.getByRole('tab',{name:'Эскизы'});
+  assert.equal(await draftTab.getAttribute('aria-selected'),'true');
+  assert.match(await draftTab.locator('.pin').evaluate(el=>getComputedStyle(el).backgroundImage),/pin-active\.png/);
+  const shareRim=await page.locator('.own-profile [data-share-master-pass]').evaluate(button=>{
+    const css=getComputedStyle(button), r=button.getBoundingClientRect(), icon=button.querySelector('svg').getBoundingClientRect();
+    return {border:css.borderTopWidth,sameEdge:css.borderTopColor===css.borderBottomColor,competingStroke:css.boxShadow.includes('inset'),centered:Math.abs(r.x+r.width/2-icon.x-icon.width/2)<1 && Math.abs(r.y+r.height/2-icon.y-icon.height/2)<1};
+  });
+  assert.deepEqual(shareRim,{border:'1px',sameEdge:true,competingStroke:false,centered:true});
+  await page.getByRole('link',{name:'Настройки профиля'}).click();
+  await page.getByRole('heading',{name:'Аккаунт',exact:true}).waitFor();
+  assert.equal(await page.getByRole('switch',{name:'Показывать в рейтинге'}).isChecked(),true);
+  assert.match(await page.locator('.profile-settings').innerText(),/Баллы Top artists/);
+  await page.locator('.window-head .back').click();
+  await page.locator('.own-profile').waitFor();
   const radius=await page.locator('#stage').evaluate(el=>getComputedStyle(el).borderTopRightRadius);await page.keyboard.press('Tab');await page.locator('#stage').focus();assert.equal(await page.locator('#stage').evaluate(el=>getComputedStyle(el).borderTopRightRadius),radius,'Focus must preserve panel corners');assert.ok(parseFloat(radius)>15);
   await page.locator('[data-ptab=portfolio]').click();
   await page.locator('#gallery-files').waitFor({state:'attached'});const galleryChooser=await Promise.all([page.waitForEvent('filechooser'),page.locator('#gallery-choose').click()]);await galleryChooser[0].setFiles('assets/interior/4.jpg');await page.locator('.gallery-item').waitFor();
   await page.locator('[data-caption]').fill('Моя первая работа');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/me/gallery')&&r.request().method()==='PATCH'),page.locator('#gallery-save').click()]);
-  await page.locator('[data-ptab=drafts]').click();await page.locator('.gallery-heading h3').getByText('Эскизы').waitFor();assert.equal(await page.locator('.gallery-item').count(),0,'Works do not appear among drafts');
+  await page.locator('[data-ptab=drafts]').click();await page.locator('#gallery-choose').waitFor();assert.equal(await page.locator('.gallery-item').count(),0,'Works do not appear among drafts');
   const draftChooser=await Promise.all([page.waitForEvent('filechooser'),page.locator('#gallery-choose').click()]);await draftChooser[0].setFiles('assets/interior/2.jpg');await page.locator('.gallery-item').waitFor();
   assert.equal((await (await context.request.get(base+'/api/me/gallery')).json()).items.filter(item=>item.kind==='drafts').length,1,'Draft upload uses the draft category');
-  await page.locator('[data-ptab=portfolio]').click();await page.locator('.gallery-heading h3').getByText('Работы').waitFor();assert.equal(await page.locator('.gallery-item').count(),1,'Drafts do not appear among works');
-  await page.locator('[data-ptab=drafts]').click();await page.locator('.gallery-heading h3').getByText('Эскизы').waitFor();await page.locator('#profile-gallery [data-delete]').click();await page.waitForFunction(()=>document.querySelectorAll('.gallery-item').length===0);
+  await page.locator('[data-ptab=portfolio]').click();await page.locator('#gallery-choose').waitFor();assert.equal(await page.locator('.gallery-item').count(),1,'Drafts do not appear among works');
+  await page.locator('[data-ptab=drafts]').click();await page.locator('#gallery-choose').waitFor();await page.locator('#profile-gallery [data-delete]').click();await page.waitForFunction(()=>document.querySelectorAll('.gallery-item').length===0);
   for(const [width,height] of [[390,844],[768,1024],[1440,1000]]) {
-    await page.setViewportSize({width,height});await page.locator('[data-cabtab=profile]').click();await page.locator('#avatar-choose').waitFor();await page.waitForFunction(()=>/Ваш рейтинг: 2 балла/.test(document.querySelector('.personal-ranking')?.innerText||''));assert.match(await page.locator('.personal-ranking').innerText(),/Ваш рейтинг: 2 балла/);await page.screenshot({path:`${output}/profile-editor-${width}.png`});
+    await page.setViewportSize({width,height});await page.getByRole('button',{name:'Редактировать',exact:true}).click();await page.locator('#avatar-choose').waitFor();await page.screenshot({path:`${output}/profile-editor-${width}.png`});await page.keyboard.press('Escape');await page.locator('#dialog').waitFor({state:'hidden'});
     await page.locator('[data-ptab=portfolio]').click();await page.locator('#gallery-choose').waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Cabinet must fit screen');
     if(width===390)assert.equal(await page.locator('.gallery-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1,'Mobile gallery uses full-width cards');
     await page.screenshot({path:`${output}/portfolio-editor-${width}.png`});
-    await page.locator('[data-ptab=drafts]').click();await page.locator('.gallery-heading h3').getByText('Эскизы').waitFor();assert.equal(await page.locator('.gallery-item').count(),0);
+    await page.locator('[data-ptab=drafts]').click();await page.locator('#gallery-choose').waitFor();assert.equal(await page.locator('.gallery-item').count(),0);
   }
   const me=(await (await context.request.get(base+'/api/me')).json()).user;
   await page.goto(base+'/#/master/'+me.id);await page.locator('.master__name').waitFor();assert.match(await page.locator('.master__name').innerText(),/Тестовый Мастер/);assert.equal(await page.locator('.master-profile__action').count(),0,'Nonresident profile must have no booking action');assert.equal(await page.locator('.work').count(),1);await page.locator('.work').click();await page.locator('.photo-viewer').waitFor({state:'visible'}).catch(()=>{});await page.keyboard.press('Escape');
-  await page.locator('[data-tab=about]').click();assert.match(await page.locator('.master-about').innerText(),/Описание из\s+личного кабинета/);
-  await page.goto(base+'/#/ranking');await page.locator('#ranking-search').waitFor();await page.locator('#ranking-search').fill('Тестовый');assert.equal(await page.locator('[data-ranking-name]:visible').count(),1);assert.equal(await page.locator('[data-ranking-name]:visible .ranking-sessions').innerText(),'2\nбалла');assert.equal(await page.locator('.ranking-rules').count(),0);assert.equal(await page.locator('.ranking-crown linearGradient').count(),0);
+  await page.locator('[data-tab=about]').click();await page.locator('#worksPane .about-empty').waitFor();assert.doesNotMatch(await page.locator('#worksPane').innerText(),/Описание из\s+личного кабинета/);
+  await page.goto(base+'/#/ranking');await page.locator('#ranking-search').waitFor();await page.locator('#ranking-search').fill('Тестовый');assert.equal(await page.locator('[data-ranking-place]:visible').count(),1);assert.equal(await page.locator('[data-ranking-place]:visible .ranking-sessions').innerText(),'0\nбаллов');assert.equal(await page.locator('.ranking-rules').count(),0);assert.equal(await page.locator('.ranking-crown linearGradient').count(),0);
   for(const [width,height] of [[390,844],[768,1024],[1024,768],[1366,1024],[1440,1000]]){
     await page.setViewportSize({width,height});await page.goto(base+'/#/ranking');await page.locator('#ranking-search').waitFor();await page.locator('#ranking-search').fill('');await page.locator('.ranking-row:visible').first().waitFor();
-    const geometry=await page.evaluate(()=>{const back=document.querySelector('.window-head .back').getBoundingClientRect(),panel=document.querySelector('#stage').getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth+1,backFits:back.right<=panel.right+1&&back.left>=panel.left-1,backClickable:!!document.elementFromPoint(back.x+back.width/2,back.y+back.height/2)?.closest('.back')};});assert.equal(geometry.wide,false,`Horizontal overflow at ${width}`);assert.equal(geometry.backFits,true,`Back outside panel at ${width}`);assert.equal(geometry.backClickable,true,`Back is obscured at ${width}`);
+    const geometry=await page.evaluate(()=>{const back=[...document.querySelectorAll('.window-head .back,.ranking-mobile-back')].find(el=>el.getClientRects().length).getBoundingClientRect(),panel=document.querySelector('#stage').getBoundingClientRect();return {wide:document.documentElement.scrollWidth>innerWidth+1,backFits:back.right<=panel.right+1&&back.left>=panel.left-1,backClickable:!!document.elementFromPoint(back.x+back.width/2,back.y+back.height/2)?.closest('.back,.ranking-mobile-back')};});assert.equal(geometry.wide,false,`Horizontal overflow at ${width}`);assert.equal(geometry.backFits,true,`Back outside panel at ${width}`);assert.equal(geometry.backClickable,true,`Back is obscured at ${width}`);
     await page.screenshot({path:`${output}/ranking-${width}.png`});
     for(const route of ['masters','master/mr-a']) {
       await page.goto(base+'/#/'+route);await page.locator(route==='masters'?'.polaroid__img':'.master__photo').first().waitFor();
@@ -80,8 +116,8 @@ try{
   await page.goto(base+'/#/masters');await page.locator('.polaroid__img').first().waitFor();assert.equal(await page.locator(`.polaroid[data-id="${me.id}"]`).count(),0,'Guest with an avatar must not appear on resident homepage');assert.ok(await page.locator('.polaroid__img').first().evaluate(im=>im.getBoundingClientRect().height/im.getBoundingClientRect().width<1.6),'Homepage photo must retain card proportions');
   await page.setViewportSize({width:390,height:844});await page.goto(base+'/#/masters');await page.locator('#siteHeader>.ranking-launch').waitFor();
   const dock=await page.locator('#siteHeader>.ranking-launch').evaluate(el=>{const r=el.getBoundingClientRect(),header=document.querySelector('#siteHeader').getBoundingClientRect();return {top:r.top-header.top,bottom:r.bottom-header.top,right:r.right,clickable:!!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.ranking-launch')};});
-  assert.ok(dock.top>=44&&dock.bottom<=390*.225);assert.ok(dock.right<390*.49);assert.ok(dock.clickable,'Top artist must be clickable in the header notch');assert.equal(await page.locator('.ranking-launch').innerText(),'Top artist');await page.screenshot({path:`${output}/mobile-top-artist-notch.png`});
-  await page.locator('.ranking-launch').click();await page.waitForURL('**/#/ranking');await page.locator('#ranking-search').waitFor();assert.equal(await page.locator('#ranking-city,#ranking-period').count(),0);assert.equal(await page.locator('#ranking-search').getAttribute('placeholder'),'никнейм');
+  assert.ok(dock.top>=44&&dock.bottom<=390*.225);assert.ok(dock.right<390*.49);assert.ok(dock.clickable,'Top artist must be clickable in the header notch');assert.equal(await page.locator('.ranking-launch').innerText(),'Top artists');await page.screenshot({path:`${output}/mobile-top-artist-notch.png`});
+  await page.locator('.ranking-launch').click();await page.waitForURL('**/#/ranking');await page.locator('#ranking-search').waitFor();assert.equal(await page.locator('#ranking-city,#ranking-period').count(),0);assert.equal(await page.locator('#ranking-search').getAttribute('placeholder'),'Имя или никнейм');
   await page.goto(base+'/#/masters');await page.locator('#siteHeader>.ranking-launch').waitFor();
   await page.setViewportSize({width:1440,height:1000});await page.locator('body > .ranking-launch').waitFor();assert.equal(await page.locator('body > .ranking-launch').count(),1,'Desktop badge must return to its fixed dock after resize');
   await page.goto(base+'/#/master/zinaida');await page.locator('.master__photo').waitFor();assert.equal(await page.locator('.master-profile__action').count(),1,'Resident profile must have a booking action');await page.waitForFunction(()=>document.querySelector('.master__photo')?.complete&&document.querySelector('.master__photo').naturalWidth>0);assert.ok((await page.locator('.master__photo').evaluate(im=>im.currentSrc)).includes('/assets/responsive/'));for(const image of await page.locator('.master__photo,.work__img').all())assert.ok(await image.evaluate(im=>im.getBoundingClientRect().height/im.getBoundingClientRect().width<1.6),'Profile images must retain card proportions');
@@ -96,7 +132,10 @@ try{
   const cityLayout=await page.locator('.city-choice').evaluate(el=>{const box=el.getBoundingClientRect(),title=el.querySelector('h2').getBoundingClientRect(),list=el.querySelector('.city-choice__list').getBoundingClientRect();return {height:box.height,offset:Math.abs((title.top+list.bottom)/2-(box.top+box.bottom)/2)};});
   assert.ok(cityLayout.height>=420&&cityLayout.offset<35,'City choices should be centered inside the mobile card');await page.screenshot({path:`${output}/booking-city-mobile.png`});
   await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/#/booking');await page.locator('[data-city=spb]').click();
-  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);await page.locator(`[data-day="${tomorrow}"]`).click();await page.locator('#booking-next').click();await page.locator('.booking-time-group[open] .time:not([disabled])').first().click();await page.locator('.resource-choice:not([disabled])').first().click();await page.locator('#booking-next').click();await page.locator('#booking-next').click();await page.locator('#booking-agree').check();await page.locator('#booking-next').click();await page.waitForURL('**/#/payment/*');await page.locator('.payment-booking').waitFor();await page.locator('#test-pay').click();await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-next').waitFor();
+  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);await page.locator(`[data-day="${tomorrow}"]`).click();await page.locator('#booking-next').click();if (await page.locator('.booking-wheels').isVisible()) {
+    await page.locator('.booking-wheel').nth(1).getByRole('button',{name:'6 ч'}).click();
+    await page.waitForFunction(()=>document.querySelector('[data-wheel-status]')?.textContent.includes('—') && document.querySelector('.receipt').innerText.includes('6 ч'));
+  } else await page.locator('.booking-time-group[open] .time:not([disabled])').first().click();await page.locator('.resource-choice:not([disabled])').first().click();await page.locator('#booking-next').click();await page.locator('#booking-next').click();await page.locator('#booking-agree').check();await page.locator('#booking-next').click();await page.waitForURL('**/#/payment/*');await page.locator('.payment-booking').waitFor();await page.locator('#test-pay').click();await page.waitForURL('**/#/cabinet');await page.locator('.cabinet-next').waitFor();
   for (const key of ['info','privacy','data','offer']) {
     await page.goto(base+'/#/legal/'+key);await page.locator('.prose').waitFor();assert.match(await page.locator('.prose').innerText(),/Tattoo1office@gmail.com/);assert.match(await page.locator('.prose').innerText(),/183800043387/);
   }
@@ -158,7 +197,7 @@ try{
   }
   await page.setViewportSize({width:1440,height:1000});
   await context.request.put(base+'/api/admin/content/master-2',{data:{title:'Mr.A',body:'',portfolio:[],drafts:[],published:true,featured:true}});
-  await page.locator('[data-admintab=users]').first().click();await page.locator('[data-users-filter=master]').click();await page.locator('[data-edit-points="mr-a"]').click();await page.locator('#dialog [name=score]').fill('1731');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/admin/masters/mr-a/points')&&r.request().method()==='PATCH'),page.locator('#dialog button[type=submit]').click()]);await page.locator('#dialog').waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('[data-edit-points="mr-a"]')?.closest('td')?.textContent.replace(/\s/g,'').includes('1731'));await page.locator('[data-edit-master="2"]').click();await page.locator('#dialog[open]').waitFor();
+  await page.locator('[data-admintab=users]').first().click();await page.locator('[data-users-filter=master]').click();assert.equal(await page.locator('[data-edit-points]').count(),0);await page.locator('[data-edit-master="2"]').click();await page.locator('#dialog[open]').waitFor();
   const beforeMaster=(await (await context.request.get(base+'/api/directory')).json()).masters.find(m=>m.id==='mr-a');
   assert.equal(await page.locator('#dialog [name=body]').inputValue(),beforeMaster.bio);
   assert.equal(await page.locator('#dialog [name=portfolio]').inputValue(),'tattoo-1, tattoo-2, tattoo-3, tattoo-4, tattoo-5, tattoo-6, tattoo-7, tattoo-8');
@@ -174,7 +213,7 @@ try{
   await page.locator('[data-copy-value="new-tg-master@test.invalid"]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'new-tg-master@test.invalid');
   await page.locator('[data-copy-value="Новый мастер Telegram"]').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Новый мастер Telegram');
   assert.equal(await page.locator(`[data-delete-user="${createdMaster.id}"]`).count(),0,'Masters are deleted only from the archive');
-  await page.locator(`select[data-master-status="${createdMaster.id}"]`).selectOption('archive',{force:true});await page.locator('#archive-yes').click();await page.locator('.admin-content select[name=masterKind]').selectOption('archive',{force:true});await page.locator(`[data-delete-user="${createdMaster.id}"]`).waitFor();
+  await page.locator(`select[data-master-status="${createdMaster.id}"]`).selectOption('archive',{force:true});await page.locator('#archive-yes').click();await page.locator('#dialog').waitFor({state:'hidden'});await page.locator('.admin-content select[name=masterKind]').selectOption('archive',{force:true});await page.locator(`[data-delete-user="${createdMaster.id}"]`).waitFor();
   await page.locator(`[data-delete-user="${createdMaster.id}"]`).click();await page.locator('#cancel-delete-user').click();assert.equal(await page.locator(`[data-delete-user="${createdMaster.id}"]`).count(),1);
   await page.locator(`[data-delete-user="${createdMaster.id}"]`).click();await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/admin/users/'+createdMaster.id)&&r.request().method()==='DELETE'),page.locator('#confirm-delete-user').click()]);await page.locator('#dialog').waitFor({state:'hidden'});await page.waitForFunction(id=>!document.querySelector(`[data-delete-user="${id}"]`),createdMaster.id);
   await page.setViewportSize({width:390,height:844});await page.locator('.who').evaluate(el=>el.click());await page.locator('.admin-profile__top').waitFor();

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { legalSamples } from './domain.js';
 
-// Only the original template texts are migrated. Admin-edited documents remain intact.
+// Replace original templates by hash and update specific clauses in the published offer.
 const legacyHashes = {
   privacy: new Set(['d35f1dae3711f2079d6e2cfcbe0c0ad978e81e9fcef561397fff780480847deb','60f1733ab5769e15bef4d6cc6b9822115dcabcec35d6326420768691c5215d05']),
   offer: new Set(['a916e4d7ef8fdf541ba32fd1592e3c4ad234fc9e175ce467581e6ea21e3a7b04']),
@@ -22,6 +22,13 @@ export function updateLegalDocuments(settings) {
     next ||= { ...settings };
     next.legalApproved = false;
     next[key] = legalSamples[key];
+  }
+  if (typeof settings.offer === 'string') {
+    const offer = settings.offer
+      .replace('мастер оплачивает 500 ₽ за бронирование рабочего места', 'мастер оплачивает указанную при оформлении сумму за бронирование рабочего места')
+      .replace('Плата за бронирование в стоимость доступа не входит.', 'Для новых записей стоимость доступа за первоначальный интервал уменьшается на уплаченную за бронирование сумму.')
+      .replace('отображаются 500 ₽, которые можно использовать', 'отображается уплаченная за бронирование сумма, которую можно использовать');
+    if (offer !== settings.offer) next = { ...(next || settings), offer };
   }
   return next || settings;
 }

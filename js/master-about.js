@@ -25,24 +25,8 @@ function photoView(photo, path, interactive) {
   }${photo.caption ? `<figcaption>${esc(photo.caption)}</figcaption>` : ""}</figure>`;
 }
 
-export function aboutHTML(
-  blocks,
-  {
-    bio = "",
-    status = "",
-    specialty = "",
-    styleLabel = "Стиль",
-    empty = "",
-    path,
-    interactive = true,
-  } = {},
-) {
-  const intro = [bio, status, specialty].some(Boolean)
-    ? `<section class="about-intro">${status ? `<p class="about-intro__status">${esc(status)}</p>` : ""}
-        ${bio ? `<p class="about-intro__bio">${esc(bio)}</p>` : ""}
-        ${specialty ? `<p class="about-intro__style">${esc(styleLabel)} · ${esc(specialty)}</p>` : ""}</section>`
-    : "";
-  if (!blocks.length && !intro)
+export function aboutHTML(blocks, { empty = "", path, interactive = true } = {}) {
+  if (!blocks.length)
     return empty ? `<p class="about-empty">${esc(empty)}</p>` : "";
   const sections = blocks
     .map((block) => {
@@ -71,7 +55,7 @@ export function aboutHTML(
       return `<section class="about-block about-block--${type} about-block--${tone}"${block.side === "right" ? ' data-side="right"' : ""}>${type === "split" ? pictures + copy : copy + pictures}</section>`;
     })
     .join("");
-  return `<div class="about-story">${intro}${sections}</div>`;
+  return `<div class="about-story">${sections}</div>`;
 }
 
 export async function fetchAbout(id) {

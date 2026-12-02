@@ -28,73 +28,122 @@
 
   var passLinkIcon = '<svg class="master-pass-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M9.5 7.2 12 4.7a5.1 5.1 0 0 1 7.3 7.2l-2.5 2.5M14.5 16.8 12 19.3a5.1 5.1 0 0 1-7.3-7.2l2.5-2.5M8.8 15.2l6.4-6.4"/></svg>';
 
-  function masterPassHTML(master, editable) {
+  function profileDetails(status, specialty) {
+    return (status ? '<span class="master-detail">' + esc(status) + '</span>' : '') +
+      (specialty ? '<span class="master-detail">' + esc(t('master.style')) + ' · ' + esc(specialty) + '</span>' : '');
+  }
+
+  var passQrIcon = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h4m0-3v1m-7 5v1m4 0h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></svg>';
+
+  function masterShareButtonHTML() {
+    return '<button class="master-pass__button master-pass__share" type="button" data-share-master-pass aria-label="Поделиться профилем" title="Поделиться" aria-haspopup="dialog">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path data-copy-motion d="M12 16V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>';
+  }
+
+  function masterPassHTML(master) {
     var username = master.username || (/^[\w-]{1,32}$/.test(master.id) ? master.id : '');
     var label = username ? '@' + username : 'Ссылка на профиль';
     return '<div class="master-pass">' +
       '<div class="master-pass__profile"><span class="master-pass__label">Tattoo Office Pass</span>' +
       '<a class="master-pass__link" title="Скопировать ссылку на профиль · ' + esc(label) + '" href="' + esc(masterProfilePath(master)) + '">' + esc(label) + '</a></div>' +
-      '<div class="master-pass__actions">' +
-      '<button class="master-pass__button" type="button" data-qr-master-pass aria-label="Показать QR-код профиля" title="QR-код профиля">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h4m0-3v1m-7 5v1m4 0h3M6.5 6.5h.01m11 0h.01m-11 11h.01"/></svg></button>' +
-      '<button class="master-pass__button" type="button" data-copy-master-pass aria-label="Скопировать ссылку на профиль" title="Скопировать ссылку на профиль">' +
-        passLinkIcon + '</button>' +
-      (editable ? '<button class="master-pass__button" type="button" data-edit-master-pass aria-label="Изменить юзернейм" title="Изменить юзернейм">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20zM14.5 6l3.5 3.5"/></svg></button>' : '') +
-      '</div></div>';
+      '<div class="master-pass__actions">' + masterShareButtonHTML() + '</div></div>';
   }
 
   function mountMasterPass(root, notify) {
-    var link = root.querySelector('.master-pass__link');
-    if (!link) return;
-    var copyButton = root.querySelector('[data-copy-master-pass]');
-    async function copyProfileLink(event, control = copyButton, feedback = notify) {
-      if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
-      event?.preventDefault();
+    var profileLink = root.querySelector('.master-pass__link');
+    var link = profileLink || root.querySelector('[data-profile-page-link]');
+    var share = root.querySelector('[data-share-master-pass]');
+    if (!link || !share) return;
+
+    async function copyProfileLink() {
       try {
         await navigator.clipboard.writeText(link.href);
+        notify('Ссылка на профиль скопирована');
+        global.InterfaceMotion?.confirmCopy(share);
+        return true;
       } catch (_) {
-        feedback('Не удалось скопировать. Скопируйте адрес через меню ссылки.');
-        return;
+        return false;
       }
-      feedback('Ссылка на профиль скопирована');
-      global.InterfaceMotion?.confirmCopy(control);
     }
-    link.onclick = event => copyProfileLink(event);
-    copyButton.onclick = event => copyProfileLink(event);
-    var qrButton = root.querySelector('[data-qr-master-pass]');
-    if (qrButton) qrButton.onclick = async function () {
-      qrButton.disabled = true;
-      try {
-        var { masterPassQR } = await import('./master-pass-qr.js');
-        if (!qrButton.isConnected) return;
-        var dialog = document.getElementById('dialog');
-        var content = document.getElementById('dialog-content');
-        if (dialog.open) return;
-        var image = await masterPassQR(link.href);
-        if (!qrButton.isConnected || dialog.open) return;
-        content.innerHTML = '<section class="master-pass-qr">' +
-          '<h2 id="master-pass-qr-title">Tattoo Office Pass</h2>' +
-          '<div class="master-pass-qr__symbol"><img class="master-pass-qr__code" src="' + esc(image) + '" alt="QR-код ссылки на профиль с логотипом Tattoo Office"></div>' +
-          '<a class="master-pass-qr__link" href="' + esc(link.href) + '" title="Скопировать ссылку на профиль"><span>' + esc(link.textContent) + '</span>' + passLinkIcon + '</a>' +
-          '<p class="master-pass-qr__hint" role="status">Отсканируйте, чтобы открыть профиль</p></section>';
-        var hint = content.querySelector('.master-pass-qr__hint');
-        var modalLink = content.querySelector('.master-pass-qr__link');
-        modalLink.onclick = event => copyProfileLink(event, modalLink, message => { hint.textContent = message; });
-        var previousLabel = dialog.getAttribute('aria-labelledby');
-        dialog.classList.add('master-pass-qr-dialog');
-        dialog.setAttribute('aria-labelledby', 'master-pass-qr-title');
-        dialog.addEventListener('close', function () {
-          dialog.classList.remove('master-pass-qr-dialog');
-          if (previousLabel === null) dialog.removeAttribute('aria-labelledby');
-          else dialog.setAttribute('aria-labelledby', previousLabel);
-        }, { once: true });
-        dialog.showModal();
-      } catch (_) {
-        notify('Не удалось открыть QR-код. Ссылку можно скопировать.');
-      } finally {
-        qrButton.disabled = false;
-      }
+
+    if (profileLink) profileLink.onclick = async function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!await copyProfileLink()) notify('Не удалось скопировать. Скопируйте адрес через меню ссылки.');
+    };
+
+    share.onclick = function () {
+      var dialog = document.getElementById('dialog');
+      var content = document.getElementById('dialog-content');
+      if (dialog.open) return;
+      content.innerHTML = '<section class="master-share">' +
+        '<h2 id="master-share-title">Поделиться профилем</h2>' +
+        '<div class="master-share__actions">' +
+        '<button type="button" data-copy-master-pass autofocus>' + passLinkIcon + '<span>Скопировать ссылку</span></button>' +
+        '<button type="button" data-qr-master-pass aria-expanded="false" aria-controls="master-share-qr">' + passQrIcon + '<span>Показать QR</span></button></div>' +
+        '<div id="master-share-qr" hidden><img alt="QR-код профиля с логотипом Tattoo Office"><p>Отсканируйте, чтобы открыть профиль</p></div>' +
+        '<p class="master-share__status" role="status"></p>' +
+        '<input type="url" aria-label="Ссылка на профиль" readonly hidden>' +
+        '<button type="button" class="master-share__cancel">Отмена</button></section>';
+      var sheet = content.firstElementChild;
+      var status = sheet.querySelector('.master-share__status');
+      var urlField = sheet.querySelector('input');
+      var qrButton = sheet.querySelector('[data-qr-master-pass]');
+      var qrPanel = sheet.querySelector('#master-share-qr');
+      var qrImage = qrPanel.querySelector('img');
+      var previousLabel = dialog.getAttribute('aria-labelledby');
+      var lifetime = new AbortController();
+      urlField.value = link.href;
+      function isCurrent() { return dialog.open && sheet.isConnected && !lifetime.signal.aborted; }
+
+      sheet.querySelector('[data-copy-master-pass]').onclick = async function () {
+        var copied = await copyProfileLink();
+        if (!isCurrent()) return;
+        if (copied) dialog.close();
+        else {
+          status.textContent = 'Скопируйте выделенную ссылку.';
+          urlField.hidden = false;
+          urlField.focus();
+          urlField.select();
+        }
+      };
+      qrButton.onclick = async function () {
+        var show = qrPanel.hidden;
+        status.textContent = '';
+        urlField.hidden = true;
+        if (show && !qrImage.getAttribute('src')) {
+          qrButton.disabled = true;
+          status.textContent = 'Загружаем QR-код…';
+          try {
+            var { masterPassQR } = await import('./master-pass-qr.js');
+            var image = await masterPassQR(link.href);
+            if (!isCurrent()) return;
+            qrImage.src = image;
+            status.textContent = '';
+          } catch (_) {
+            if (isCurrent()) status.textContent = 'Не удалось открыть QR-код. Ссылку можно скопировать.';
+            return;
+          } finally {
+            qrButton.disabled = false;
+            if (isCurrent()) qrButton.focus({ preventScroll: true });
+          }
+        }
+        qrPanel.hidden = !show;
+        qrButton.setAttribute('aria-expanded', String(show));
+        qrButton.querySelector('span').textContent = show ? 'Скрыть QR' : 'Показать QR';
+      };
+      sheet.querySelector('.master-share__cancel').onclick = () => dialog.close();
+      global.addEventListener('hashchange', () => { if (isCurrent()) dialog.close(); }, { signal: lifetime.signal });
+      dialog.classList.add('master-share-dialog');
+      dialog.setAttribute('aria-labelledby', 'master-share-title');
+      dialog.addEventListener('close', function () {
+        lifetime.abort();
+        dialog.classList.remove('master-share-dialog');
+        if (previousLabel === null) dialog.removeAttribute('aria-labelledby');
+        else dialog.setAttribute('aria-labelledby', previousLabel);
+        if (share.isConnected) share.focus({ preventScroll: true });
+      }, { once: true });
+      dialog.showModal();
     };
   }
 
@@ -130,32 +179,23 @@
     html: function () {
       var cards = global.DATA.masters.filter(function (m) { return (typeof m.onMain === 'boolean' ? m.onMain : m.featured !== false && m.resident === true) && Boolean(m.photo); }).map(function (m) {
         var name = pick(m.name);
-        return '<button class="polaroid" data-id="' + esc(m.id) + '" data-sfx="click" ' +
+        return '<div class="polaroid-cell"><div class="polaroid-slot"><button type="button" class="polaroid" data-id="' + esc(m.id) + '" data-sfx="click" ' +
                'aria-label="' + esc(name) + '">' +
-                 '<span class="polaroid__photo">' + img(m.photo, m.id, name, 'polaroid__img', ' draggable="false"') + '<span class="desktop-shortcut" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 18c0-5 4-9 9-11l-3-3h10v10l-4-4c-5 2-8 5-6 10-3 0-6-1-6-2Z"/></svg></span></span>' +
-                 '<div class="polaroid__cap">' + esc(name) + '</div>' +
-               '</button>';
+                 '<span class="polaroid__photo">' +
+                   '<span class="polaroid__image-window">' + img(m.photo, m.id, name, 'polaroid__img', ' draggable="false"') + '</span>' +
+                   '<span class="polaroid__open" aria-hidden="true"><svg class="ui-icon"><use href="#ui-chevron-right"></use></svg></span>' +
+                 '</span>' +
+                 '<span class="polaroid__cap">' + esc(name) + '</span>' +
+               '</button></div></div>';
       }).join('');
 
-      return '<div class="drift" id="driftBox">' + cards + '</div><a class="ranking-launch chrome" href="#/ranking" data-sfx="nav"><svg class="ranking-users ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ranking-users-path" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0"/></svg><span>Top artist</span></a>';
+      return '<div class="drift" id="driftBox">' + cards + '</div><a class="ranking-launch chrome" href="#/ranking" data-sfx="nav"><svg class="ranking-users ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ranking-users-path" fill="currentColor" stroke="none" d="M8.5 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM1 21v-2.3c0-4 3.3-6.3 7.5-6.3s7.5 2.3 7.5 6.3V21ZM16.4 4.5a3.5 3.5 0 1 1-1.9 6.45 5.6 5.6 0 0 0 0-5.9 3.5 3.5 0 0 1 1.9-.55ZM15.5 12.4c4.8-.4 7.5 2.3 7.5 5.8v2.1h-5v-1.6c0-2.7-.9-4.8-2.5-6.3Z"/></svg><span>Top artists</span></a>';
     },
 
     mount: function (root) {
       var box = root.querySelector('#driftBox');
-      if (global.Drift.reduced) {
-        box.classList.add('drift--static');
-      } else {
-        var drift = new global.Drift(box);
-        Array.prototype.forEach.call(box.querySelectorAll('.polaroid'), function (node) {
-          drift.add(node);
-        });
-        /* ждём картинки: до загрузки высота карточек ещё «плавает» */
-        requestAnimationFrame(function () {
-          drift.layout();
-          drift.start();
-        });
-        root.__cleanup = function () { drift.stop(); };
-      }
+      var drift = new global.Drift(box);
+      root.__cleanup = function () { drift.stop(); };
 
       box.addEventListener('click', function (e) {
         var card = e.target.closest('.polaroid');
@@ -197,13 +237,14 @@
 
              '<div class="master">' +
                '<div class="master-profile">' +
-                 img(m.photo, m.id, name, 'master__photo') + '<div class="master-profile__copy">' +
-                 '<div class="master-profile__identity"><div class="master__name"><span>' + esc(name) + (m.resident ? '<button type="button" class="resident-info-trigger" aria-label="Резидент Tattoo Office Private Club" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : '') + '</span></div>' +
+                 img(m.photo || global.DATA.defaultAvatar, m.id, name, 'master__photo') + '<div class="master-profile__copy">' +
+                 '<div class="master-profile__identity"><div class="master__name"><span>' + esc(name) + (m.resident ? '<button type="button" class="resident-info-trigger" aria-label="Tattoo Office Club member" aria-haspopup="dialog" aria-controls="resident-info-popover" aria-expanded="false"><img class="resident-mark" src="assets/resident-mark.svg?v=clean-2" width="16" height="16" alt=""></button>' : '') + '</span></div>' +
                  masterPassHTML(m) + '</div>' +
                  '<div class="master-profile__facts">' +
                    '<span class="master__city">' + esc(pick(m.city)) + '</span>' +
                    (m.age ? '<span class="master__age">' + esc(ageLabel(m.age)) + '</span>' : '') +
                    (pick(m.exp) ? '<span class="master__exp">' + esc(t('master.exp')) + ' ' + esc(pick(m.exp)) + '</span>' : '') +
+                   profileDetails(pick(m.status), pick(m.specialty)) +
                  '</div>' +
                  '<div class="master__bio">' + esc(pick(m.bio)) + '</div>' +
                  (m.resident ? '<p class="master-profile__action">' + (masterBookingLink(m) ? '<a class="btn btn--primary" href="' + esc(masterBookingLink(m)) + '" target="_blank" rel="noopener noreferrer" data-sfx="open">' + esc(t('master.book')) + '</a>' : '<button class="btn btn--primary" type="button" disabled>' + esc(t('master.book')) + '</button><small class="muted">Контакт для записи скоро появится.</small>') + '</p>' : '') + '</div>' +
@@ -225,23 +266,14 @@
           pane.innerHTML = '<p class="small muted" role="status">Загрузка раздела…</p>';
           aboutModule ||= import('./master-about.js');
           aboutModule.then(async function (about) {
-            const intro = {status:pick(m.status),bio:pick(m.bio),specialty:pick(m.specialty),
-              styleLabel:t('master.style'),empty:t('master.aboutEmpty')};
             if (activeTab !== 'about' || !pane.isConnected) return;
-            pane.innerHTML = about.aboutHTML([],intro);
-            if (m.registered !== true) return;
-            try {
-              aboutBlocks ??= await about.fetchAbout(m.id);
-              if (activeTab === 'about' && pane.isConnected) {
-                pane.innerHTML = about.aboutHTML(aboutBlocks,intro);
-                pane.onclick = about.openAboutPhoto;
-              }
-            } catch (_) {
-              if (activeTab === 'about' && pane.isConnected)
-                pane.insertAdjacentHTML('beforeend','<p class="small muted" role="status">Не удалось загрузить дополнительные блоки.</p>');
+            aboutBlocks ??= m.registered === true ? await about.fetchAbout(m.id) : [];
+            if (activeTab === 'about' && pane.isConnected) {
+              pane.innerHTML = about.aboutHTML(aboutBlocks, {empty:t('master.aboutEmpty')});
+              pane.onclick = about.openAboutPhoto;
             }
           }).catch(function () {
-            if (activeTab === 'about' && pane.isConnected) pane.textContent = pick(m.bio) || t('master.aboutEmpty');
+            if (activeTab === 'about' && pane.isConnected) pane.textContent = t('master.aboutError');
           });
           return;
         }
@@ -781,7 +813,8 @@
   global.Pages = {
     esc: esc,
     masterProfilePath: masterProfilePath,
-    masterPassHTML: masterPassHTML,
+    profileDetails: profileDetails,
+    masterShareButtonHTML: masterShareButtonHTML, masterPassHTML: masterPassHTML,
     mountMasterPass: mountMasterPass,
     img: img,
     head: head,

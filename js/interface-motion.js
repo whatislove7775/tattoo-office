@@ -124,7 +124,7 @@ setInterval(updateCopyrightYear,60000);
 const crownPath=document.getElementById('clubCrownPath');
 if(crownPath)createMorph(crownPath,crownPath.getAttribute('d'),{reducedMotion:'user'});
 
-// Users is the Lucide outline used in the Morphicons icon picker.
+// Both ends of this morph are filled toolbar silhouettes.
 const rankingMorphs=new WeakSet();
 function enhanceRankingIcon(){
   const path=document.querySelector('.ranking-users-path');
@@ -132,7 +132,7 @@ function enhanceRankingIcon(){
   rankingMorphs.add(path);
   const base=path.getAttribute('d'),instance=createMorph(path,base,{reducedMotion:'user'});
   const link=path.closest('a');
-  const arrow='M5 12h14M12 5l7 7-7 7';
+  const arrow='M2.5 10h11V4l9 8-9 8v-6h-11Z';
   let hovered=false,focused=false;
   const update=()=>instance.morphTo(hovered||focused?arrow:base,'snappy');
   link.addEventListener('pointerenter',()=>{hovered=true;update();});

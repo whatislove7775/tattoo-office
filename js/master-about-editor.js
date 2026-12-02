@@ -40,7 +40,7 @@ const limitFor = (type) =>
 
 export async function mountAboutEditor(
   root,
-  { api, path = "/me/about", intro = {} } = {},
+  { api, path = "/me/about" } = {},
 ) {
   let { revision, blocks } = await api(path);
   if (!root.isConnected) return;
@@ -68,7 +68,6 @@ export async function mountAboutEditor(
       heading.textContent = blocks[active].title || types[blocks[active].type];
     const pane = root.querySelector("[data-about-preview]");
     pane.innerHTML = aboutHTML(blocks, {
-      ...intro,
       path,
       interactive: false,
       empty: "Добавьте первый блок, чтобы увидеть предпросмотр.",
@@ -79,21 +78,24 @@ export async function mountAboutEditor(
     const block = blocks[active];
     const photoMax = block ? limitFor(block.type) : 0;
     root.innerHTML = `<section class="about-editor">
-      <header class="about-editor__head"><h3>О себе</h3><div class="about-actions">
-        <button type="button" class="chrome" data-about-toggle aria-pressed="${previewOnly}">${previewOnly ? "К редактированию" : "Предпросмотр"}</button>
-        <button type="button" class="chrome pro-primary" data-about-save${root.dataset.dirty && !busy ? "" : " disabled"}>Опубликовать</button>
+      <header class="about-editor__head"><h3>Блоки раздела</h3><div class="about-actions">
+        <button type="button" data-about-toggle aria-pressed="${previewOnly}">${previewOnly ? "К редактированию" : "Предпросмотр"}</button>
+        <button type="button" data-about-save${root.dataset.dirty && !busy ? "" : " disabled"}>Опубликовать</button>
       </div></header>
       <p class="about-editor__status${hasError ? " is-error" : ""}" data-about-status role="status">${esc(message)}</p>
       <div class="about-studio${previewOnly ? " is-preview" : ""}">
       <div class="about-studio__tools"${previewOnly ? " hidden" : ""}>
-        <div class="about-actions about-add" aria-label="Добавить блок">
-          ${Object.entries(types)
-            .map(
-              ([key, title]) =>
-                `<button type="button" class="chrome" data-about-add="${key}"${blocks.length < 12 ? "" : " disabled"}>+ ${title}</button>`,
-            )
-            .join("")}
-        </div>
+        <fieldset class="about-add">
+          <legend>Добавить блок</legend>
+          <div class="about-actions">
+            ${Object.entries(types)
+              .map(
+                ([key, title]) =>
+                  `<button type="button" data-about-add="${key}"${blocks.length < 12 ? "" : " disabled"}><svg class="ui-icon" aria-hidden="true"><use href="#ui-plus"/></svg>${title}</button>`,
+              )
+              .join("")}
+          </div>
+        </fieldset>
         ${
           blocks.length
             ? `<ol class="about-order" aria-label="Порядок блоков">${blocks
@@ -117,14 +119,13 @@ export async function mountAboutEditor(
           ${photoMax ? photoEditor(block, photoMax) : ""}
           <button type="button" class="about-text-action" data-about-remove>Удалить блок</button>
         </fieldset>`
-            : '<p class="small muted">Выберите тип блока, чтобы добавить его в профиль.</p>'
+            : '<p class="small muted">Добавьте первый блок — например, рассказ о своём стиле или фотографии процесса.</p>'
         }
-      </div><div class="about-studio__preview"><h4>Как в профиле</h4><div data-about-preview></div></div></div></section>`;
+      </div><div class="about-studio__preview"${blocks.length || previewOnly ? "" : " hidden"}><h4>Как в профиле</h4><div data-about-preview></div></div></div></section>`;
     root.querySelector("[data-about-preview]").innerHTML = aboutHTML(blocks, {
-      ...intro,
       path,
       interactive: false,
-      empty: "Здесь появится ваше содержание.",
+      empty: "В этом разделе пока нет публикаций.",
     });
     root.querySelector("[data-about-toggle]").onclick = () => {
       previewOnly = !previewOnly;

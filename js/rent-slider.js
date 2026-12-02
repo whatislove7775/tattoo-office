@@ -133,25 +133,27 @@
   window.addEventListener("resize", () => setProgress(progress));
   window.addEventListener("hashchange", reset);
   reset();
-  const footer = document.querySelector('.site-bottom .foot');
-  let dockFrame = 0;
-  function dock() {
-    dockFrame = 0;
-    if (footer) track.style.setProperty('--desktop-foot-height', footer.offsetHeight + 'px');
-    if (!mobileLayout() || document.body.dataset.page !== 'masters' || !footer) {
-      track.style.removeProperty('--rent-lift');
-      return;
-    }
-    const bottom = parseFloat(getComputedStyle(track).bottom) || 0;
-    const lift = Math.max(0, innerHeight - bottom - footer.getBoundingClientRect().top + 18);
-    track.style.setProperty('--rent-lift', lift + 'px');
+  const footer = document.querySelector(".site-bottom .foot");
+  if (footer) {
+    let dockFrame = 0;
+    const scheduleDock = () => {
+      if (dockFrame) return;
+      dockFrame = requestAnimationFrame(() => {
+        dockFrame = 0;
+        if (!mobileLayout() || document.body.dataset.page !== "masters") {
+          track.style.removeProperty("--rent-lift");
+          return;
+        }
+        const bottom = parseFloat(getComputedStyle(track).bottom) || 0;
+        const lift = Math.max(0, innerHeight - bottom - footer.getBoundingClientRect().top + 12);
+        const offset = lift + "px";
+        if (track.style.getPropertyValue("--rent-lift") !== offset) track.style.setProperty("--rent-lift", offset);
+      });
+    };
+    new ResizeObserver(scheduleDock).observe(footer);
+    window.addEventListener("scroll", scheduleDock, { passive: true });
+    window.addEventListener("resize", scheduleDock);
+    window.addEventListener("hashchange", scheduleDock);
+    scheduleDock();
   }
-  function scheduleDock() { if (!dockFrame) dockFrame = requestAnimationFrame(dock); }
-  window.addEventListener('scroll', scheduleDock, {passive:true});
-  document.getElementById('pageScroller')?.addEventListener('scroll', scheduleDock, {passive:true});
-  window.addEventListener('resize', scheduleDock);
-  window.addEventListener('hashchange', scheduleDock);
-  new ResizeObserver(scheduleDock).observe(document.body);
-  if (footer) new ResizeObserver(scheduleDock).observe(footer);
-  scheduleDock();
 })();
