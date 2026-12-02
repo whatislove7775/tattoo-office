@@ -184,4 +184,20 @@ test("paid booking keeps one payment across transfer, then bills time and produc
   assert.equal(lowFinal.receipt.items[0].amount.value, "1.00");
   await successful(lowFinal);
   assert.equal((await bookings(low.bookingId)).status, "completed");
+
+  await db.query("INSERT INTO promo_codes(code,kind,value) VALUES ('FREE-RENT','percent',100)");
+  const free = await api("/bookings", {
+    ...payload, ...lowPayload, hour: 10, duration: 3,
+    date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+    extras: [{ id: item, qty: 1 }], promo: "FREE-RENT",
+    expectedBookingFee: 0, expectedBookingTotal: 25000,
+  }, 201);
+  assert.equal(free.paymentId, null);
+  const freePath = "/bookings/" + free.bookingId;
+  await db.query("UPDATE bookings SET starts_at=now()-interval '1 minute',ends_at=now()+interval '1 minute' WHERE id=$1", [free.bookingId]);
+  await api(freePath + "/start", {});
+  const freeInvoice = await api(freePath + "/finish", { expectedTotal: 25000 });
+  const freeFinal = await checkout(freeInvoice.paymentId);
+  assert.equal(freeFinal.amount.value, "250.00");
+  assert.deepEqual(freeFinal.receipt.items.map(i => [i.description,i.amount.value]), [["Картридж","250.00"]]);
 });

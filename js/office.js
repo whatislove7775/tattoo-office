@@ -1,5 +1,5 @@
 import {availableBookingHour, bookingWheelsHTML, mountBookingWheels} from "./booking-wheels.js";
-import {bookingFeeForRate} from "./booking-pricing.js";
+import {billableBookingRate, bookingFeeForRate} from "./booking-pricing.js";
 import {bindFileUpload} from "./file-upload.js";
 import {mountGallery} from "./profile-media.js";
 import {mountAboutEditor} from "./master-about-editor.js";
@@ -789,7 +789,13 @@ const adjustedRate = () => {
   const base = roleRates()[draft.duration], pct = draft.hour === null ? 0 : slotPercent();
   return Math.max(0, Math.round((base * (100 + pct)) / 100 / 100) * 100);
 };
-const promoDiscountOf = (rate) => !promoInfo ? 0 : promoInfo.kind === "percent" ? Math.round((rate * Math.min(100, promoInfo.value)) / 100) : Math.min(rate, promoInfo.value);
+function promoDiscountOf(rate) {
+  if (!promoInfo) return 0;
+  const discount = promoInfo.kind === "percent"
+    ? Math.round((rate * Math.min(100, promoInfo.value)) / 100)
+    : Math.min(rate, promoInfo.value);
+  return selectedFee() ? rate - billableBookingRate(rate - discount) : discount;
+}
 const bookingExtrasTotal = () => draft.extras.reduce(
   (total, x) => total + (pub.catalog.find(c => c.id === x.id)?.price || 0) * x.qty,
   0,
@@ -1543,7 +1549,7 @@ function sessionDuration(start, end) {
 function bookingSession(b, fee) {
   const now = Date.now(), start = Date.parse(b.starts_at), end = Date.parse(b.ends_at);
   const running = b.status === "confirmed" && b.started_at && !b.finished_at;
-  const canStart = b.status === "confirmed" && (fee?.status === "paid" || b.hold_status === "authorized") && !b.started_at && now < end;
+  const canStart = b.status === "confirmed" && (b.policy?.bookingFee === 0 || fee?.status === "paid" || b.hold_status === "authorized") && !b.started_at && now < end;
   const intervals = b.segments?.length ? `<ul class="invoice-items"><li><span>${timeLabel(b.starts_at)}—${timeLabel(b.first_ends_at)}</span><strong>${esc(b.resource_name)}</strong></li>${b.segments.map(s => `<li><span>${timeLabel(s.startsAt)}—${timeLabel(s.endsAt)}</span><strong>${esc(s.resourceName)} · ${money(s.rate)}</strong></li>`).join("")}</ul>` : "";
   const status = fee ? "" : statusName[b.hold_status];
   return `${intervals}${status ? `<p class="small muted">${status} · 500 ₽</p>` : ""}
@@ -1552,7 +1558,7 @@ function bookingSession(b, fee) {
       ${canStart ? `<button class="chrome" data-session-start="${b.id}" data-session-opens="${start}" data-session-closes="${end}" ${start > now ? "disabled" : ""}>Начать сеанс</button>` : ""}
       ${running && now < end + 15 * 60000 ? `<button class="chrome" data-session-extend="${b.id}">Продлить или сменить место</button>` : ""}
       ${running ? `<button class="chrome" data-session-expenses="${b.id}">Добавить расход</button><button class="chrome pro-primary" data-session-finish="${b.id}" data-total="${b.total}">Завершить и оплатить</button>` : ""}
-    </div><p class="small">${fee ? bookingTermsLink : holdTermsLink}</p>`;
+    </div><p class="small">${paidBooking(b) ? bookingTermsLink : holdTermsLink}</p>`;
 }
 function bookingItem(b, payments) {
   const payment = payments.find(
@@ -1563,12 +1569,13 @@ function bookingItem(b, payments) {
   const city = b.policy?.city || resourceCity(pub.resources.find(r => r.id === b.resource_id));
   const waiting = b.status === "awaiting_date";
   const canRelease = fee?.status === "paid" && b.status === "confirmed" && Date.parse(b.starts_at) - Date.now() > 48 * 3600000;
-  const canCancel = paidBooking(b)
+  const needsFeeRefund = paidBooking(b) && b.policy.bookingFee !== 0;
+  const canCancel = needsFeeRefund
     ? !b.started_at && ["confirmed","awaiting_date","no_show"].includes(b.status) ||
       b.status === "pending" && new Date(b.starts_at) > new Date()
     : ["pending", "confirmed"].includes(b.status) && new Date(b.starts_at) > new Date();
   const paidExpenses = payments.filter((p) => p.booking_id === b.id && p.kind === "expense" && p.status === "paid");
-  return `<article class="booking-item"><div><h3>${waiting ? "Выберите новую дату" : `${dateLabel(b.starts_at)} · ${timeLabel(b.starts_at)}—${timeLabel(b.ends_at)}`}</h3><p>${esc(CITY_LABELS[city])}${waiting ? "" : ` · ${esc(b.resource_name)}`} · до ${b.tariff} ч ${b.session_no ? "· сеанс " + b.session_no + "/20" : ""}</p><p class="muted">${money(b.total)}${trackedSession(b) ? " · стоимость сеанса" : " · предоплата " + money(b.deposit)}</p>${fee && fee.status !== "pending" ? `<p class="small"><a href="#/payment/${fee.id}">Бронирование ${money(fee.amount)} · ${paymentStatus(fee)}</a></p>` : ""}${expenseLines(b.extras)}${trackedSession(b) && !waiting ? bookingSession(b, fee) : ""}${paidExpenses.map((p) => `<p><a href="#/payment/${p.id}"><u>Расходы · ${money(p.amount)} · оплачено</u></a></p>`).join("")}${b.policy?.masterConfirm === "awaiting" ? '<span class="badge badge--awaiting">Ждёт вашего подтверждения</span>' : `<span class="badge ${b.status === "confirmed" ? "good" : ""}">${statusName[b.status]}</span>`}</div><div class="row">${payment ? `<a href="#/payment/${payment.id}" class="chrome">${payment.kind === "hold" ? "Подтвердить блокировку" : "Оплатить " + money(payment.amount)}</a>` : ""}${canRelease ? `<button type="button" class="chrome" data-release-slot="${b.id}">Перенести бронь</button>` : ""}${waiting && fee?.status === "paid" ? bookingTransferButton(b,city) : ""}${canCancel ? `<button class="small cabinet-action" data-cancel="${b.id}" data-fee="${paidBooking(b) && b.status !== "pending"}" data-hold="${hold}" data-cancel-hours="${Number(b.policy?.cancelHours ?? pub.settings.cancelHours)}" data-late-cancellation="${esc(b.policy?.lateCancellation ?? pub.settings.lateCancellation)}"><u>${paidBooking(b) && b.status !== "pending" ? "Отказаться от брони" : "отменить"}</u></button>` : ""}</div></article>`;
+  return `<article class="booking-item"><div><h3>${waiting ? "Выберите новую дату" : `${dateLabel(b.starts_at)} · ${timeLabel(b.starts_at)}—${timeLabel(b.ends_at)}`}</h3><p>${esc(CITY_LABELS[city])}${waiting ? "" : ` · ${esc(b.resource_name)}`} · до ${b.tariff} ч ${b.session_no ? "· сеанс " + b.session_no + "/20" : ""}</p><p class="muted">${money(b.total)}${trackedSession(b) ? " · стоимость сеанса" : " · предоплата " + money(b.deposit)}</p>${fee && fee.status !== "pending" ? `<p class="small"><a href="#/payment/${fee.id}">Бронирование ${money(fee.amount)} · ${paymentStatus(fee)}</a></p>` : ""}${expenseLines(b.extras)}${trackedSession(b) && !waiting ? bookingSession(b, fee) : ""}${paidExpenses.map((p) => `<p><a href="#/payment/${p.id}"><u>Расходы · ${money(p.amount)} · оплачено</u></a></p>`).join("")}${b.policy?.masterConfirm === "awaiting" ? '<span class="badge badge--awaiting">Ждёт вашего подтверждения</span>' : `<span class="badge ${b.status === "confirmed" ? "good" : ""}">${statusName[b.status]}</span>`}</div><div class="row">${payment ? `<a href="#/payment/${payment.id}" class="chrome">${payment.kind === "hold" ? "Подтвердить блокировку" : "Оплатить " + money(payment.amount)}</a>` : ""}${canRelease ? `<button type="button" class="chrome" data-release-slot="${b.id}">Перенести бронь</button>` : ""}${waiting && fee?.status === "paid" ? bookingTransferButton(b,city) : ""}${canCancel ? `<button class="small cabinet-action" data-cancel="${b.id}" data-fee="${needsFeeRefund && b.status !== "pending"}" data-hold="${hold}" data-cancel-hours="${Number(b.policy?.cancelHours ?? pub.settings.cancelHours)}" data-late-cancellation="${esc(b.policy?.lateCancellation ?? pub.settings.lateCancellation)}"><u>${needsFeeRefund && b.status !== "pending" ? "Отказаться от брони" : "отменить"}</u></button>` : ""}</div></article>`;
 }
 // Фото и сохранение личного дела — и во вкладке, и в окне «Редактировать профиль».
 function mountProfileForm() {

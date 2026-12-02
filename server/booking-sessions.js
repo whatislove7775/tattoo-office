@@ -39,7 +39,8 @@ export function sessionRoutes(app, { db, auth, lock, one, settings, available, e
         const held = await one(q, "SELECT id FROM payments WHERE booking_id=$1 AND kind='hold' AND status='authorized' AND hold_expires_at>now()", [b.id]);
         if (!held) fail("Блокировка истекла. Свяжитесь с администратором", 409);
         await releaseBookingHold(q, b.id);
-      } else if (!(await one(q, "SELECT id FROM payments WHERE booking_id=$1 AND kind='booking_fee' AND status='paid'", [b.id]))) {
+      } else if (b.policy.bookingFee !== 0 &&
+        !(await one(q, "SELECT id FROM payments WHERE booking_id=$1 AND kind='booking_fee' AND status='paid'", [b.id]))) {
         fail("Бронирование не оплачено", 409);
       }
       await q.query("UPDATE bookings SET started_at=now() WHERE id=$1", [b.id]);

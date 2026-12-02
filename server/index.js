@@ -14,7 +14,7 @@ import {createInvoice} from "./invoicing.js";
 import {bookingTerms, bookingTermsVersion, holdAmount, holdCancelHours, holdDays, paidBookingTerms} from "./booking-terms.js";
 import {checkoutEnabled, holdEnabled, paidBookingEnabled, holdBooking, sessionBooking, releaseBookingHold, sessionRoutes} from "./booking-sessions.js";
 import {currentBookingFee, lowBookingPrices, lowCityRates, transferHours, paidBookingVersion, paidBooking, bookingTransferRoutes, hasBookingOverlap} from "./paid-booking.js";
-import {bookingFeeForRate} from "../js/booking-pricing.js";
+import {billableBookingRate, bookingFeeForRate} from "../js/booking-pricing.js";
 import {checkoutReceipt, supportsOnlineReceipt} from "./checkout-receipt.js";
 import { fiscalDrafts, fiscalExample } from "./fiscal-drafts.js";
 import {addBookingExpenses} from "./booking-expenses.js";
@@ -762,6 +762,7 @@ export async function createApp(db) {
         if (!promo || !promo.active || (promo.expires_at && new Date(promo.expires_at) < new Date()) || (promo.max_uses !== null && promo.used >= promo.max_uses))
           fail("Промокод недействителен или уже использован", 409);
         discount = promoDiscount(promo, adjusted.rate);
+        if (feeOffer) discount = adjusted.rate - billableBookingRate(adjusted.rate - discount);
         await q.query("UPDATE promo_codes SET used=used+1 WHERE code=$1", [code]);
       }
       const grossRate = bonus.freeNext ? 0 : adjusted.rate - discount,
@@ -797,7 +798,7 @@ export async function createApp(db) {
         JSON.stringify({
           cancelHours: fee ? transferHours : hold ? holdCancelHours : s.cancelHours,
           lateCancellation: fee || hold ? "review" : s.lateCancellation,
-          ...(fee ? { bookingPayment:"booking_fee", bookingTermsVersion:paidBookingVersion, bookingFee, extensionPriceRules:priceRules } : {}),
+          ...(feeOffer ? { bookingPayment:"booking_fee", bookingTermsVersion:paidBookingVersion, bookingFee, extensionPriceRules:priceRules } : {}),
           ...(hold ? { bookingPayment:"hold", bookingTermsVersion, extensionPriceRules:priceRules } : {}),
           rates,
           city: r.city,
@@ -822,8 +823,6 @@ export async function createApp(db) {
       } else if (fee) {
         payment = uuid();
         await q.query("INSERT INTO payments(id,booking_id,kind,amount) VALUES($1,$2,'booking_fee',$3)", [payment,id,bookingFee]);
-        await q.query("INSERT INTO consents(id,user_id,kind,version) VALUES($1,$2,'paid_booking',$3)", [uuid(),u.id,paidBookingVersion]);
-        await audit(q, u.id, "booking.fee.terms", { id, version:paidBookingVersion });
       } else if (hold) {
         payment = uuid();
         await q.query("INSERT INTO payments(id,booking_id,kind,amount) VALUES($1,$2,'hold',$3)", [payment,id,holdAmount]);
@@ -836,6 +835,10 @@ export async function createApp(db) {
           "INSERT INTO payments(id,booking_id,kind,amount) VALUES($1,$2,'deposit',$3)",
           [payment, id, deposit - used],
         );
+      }
+      if (feeOffer) {
+        await q.query("INSERT INTO consents(id,user_id,kind,version) VALUES($1,$2,'paid_booking',$3)", [uuid(),u.id,paidBookingVersion]);
+        await audit(q, u.id, "booking.fee.terms", { id, version:paidBookingVersion });
       }
       return { bookingId: id, paymentId: payment };
     });
@@ -908,6 +911,16 @@ export async function createApp(db) {
       ]);
       if (!b || (b.user_id !== req.user.id && req.user.role !== "admin"))
         fail("Бронь не найдена", 404);
+      if (paidBooking(b) && b.policy.bookingFee === 0) {
+        if (b.status === "cancelled") return;
+        if (b.status !== "confirmed" || b.started_at || new Date(b.starts_at) <= new Date())
+          fail("Эту бронь нельзя отменить", 409);
+        await release(q, b, "cancelled");
+        await enqueue(q, "calendar.delete", { bookingId:b.id });
+        await enqueue(q, "booking.cancelled", { bookingId:b.id });
+        await audit(q, req.user.id, "booking.cancel", { id:b.id, credited:0 });
+        return;
+      }
       if (paidBooking(b) && b.status !== "pending") {
         if (b.status === "cancel_requested") return;
         if (b.started_at || !["confirmed", "awaiting_date", "no_show"].includes(b.status))

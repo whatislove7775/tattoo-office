@@ -1,5 +1,8 @@
+const minimumPayment = 100;
+
+export const billableBookingRate = rate => rate < minimumPayment ? 0 : rate;
+
 export function bookingFeeForRate(rate, limit) {
-  const minimumPayment = 100;
   if (rate < minimumPayment) return 0;
   const fee = Math.min(rate, limit);
   const remaining = rate - fee;
