@@ -2962,5 +2962,5 @@ img {-webkit-user-drag:none;}
 @media (min-width:701px) { .office-feature [data-admin-section="users"] .pro-dayline.users-line {margin-bottom:6px!important;} }
 
 /* Слайдер брони: классическая объёмная стрелка вместо шеврона. */
-.rent-slider__thumb .rent-slider__arrow {width:38px;height:28px;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 0 #fffa);}
-.rent-slider__thumb .rent-slider__arrow path {fill:url(#rentArrowFill);stroke:#4d4d4d;stroke-width:1;stroke-linejoin:miter;vector-effect:non-scaling-stroke;}
+.rent-slider__thumb .rent-slider__arrow {width:68%;height:auto;aspect-ratio:426/270;pointer-events:none;overflow:visible;}
+.rent-slider__thumb .rent-slider__arrow path {fill:url(#rentArrowFill);stroke:#666;stroke-width:1px;stroke-linejoin:miter;vector-effect:non-scaling-stroke;}
