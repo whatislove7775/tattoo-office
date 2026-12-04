@@ -1196,3 +1196,7 @@ body:is([data-page="master"], [data-page="profile"]) .section-head .tab {
   .site-bottom .foot__links { column-gap: 8px; }
   .site-bottom .foot__links a { overflow-wrap: anywhere; }
 }
+
+/* Слайдер брони: классическая стрелка «slide to unlock». */
+.rent-slider__thumb .rent-slider__arrow {width:68%;height:auto;aspect-ratio:426/270;pointer-events:none;overflow:visible;}
+.rent-slider__thumb .rent-slider__arrow path {fill:url(#rentArrowFill);stroke:#666;stroke-width:1px;stroke-linejoin:miter;vector-effect:non-scaling-stroke;}
