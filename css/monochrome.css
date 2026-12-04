@@ -2960,3 +2960,7 @@ img {-webkit-user-drag:none;}
 .mu-row--archived .mu-photo img:first-child {filter:grayscale(1);opacity:.7;}
 /* Users: таблица начинается на той же высоте, что в Календаре (строка с переключателем на 4px выше круглых кнопок) */
 @media (min-width:701px) { .office-feature [data-admin-section="users"] .pro-dayline.users-line {margin-bottom:6px!important;} }
+
+/* Слайдер брони: классическая объёмная стрелка вместо шеврона. */
+.rent-slider__thumb .rent-slider__arrow {width:38px;height:28px;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 0 #fffa);}
+.rent-slider__thumb .rent-slider__arrow path {fill:url(#rentArrowFill);stroke:#4d4d4d;stroke-width:1;stroke-linejoin:miter;vector-effect:non-scaling-stroke;}
